@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–8 done; Phase 9 partly (hands-on checks open); Phases 10–12 done; Phase 13 next · Last updated 2026-12-09
+**Status:** Phases 0–8 done; Phase 9 partly (hands-on checks open); Phases 10–12.7 done; Phase 13 next · Last updated 2026-12-09
 
 ---
 
@@ -365,6 +365,16 @@ Same patterns as the IOReport code: system calls behind internal protocols whose
 - [x] Animate opening and closing, under Panel in the General tab (`UI-15e`), on by default; `PanelMotion` chooses grow, fade (Reduce Motion) or none; with none the window appears full size and goes at once; app 0.13.0
 
 **Commit:** `feat(app): open on click, optional animation`
+
+## Phase 12.7 — Steady GPU temperature
+
+- [x] Found by the owner: the GPU temperature stepped and sometimes showed gaps. Measured on M3 Max: every 30 s rescan moved the value by 1.5–2.1 °C, because the four kept `Tg` keys were offset copies (`Tg01` = `Tg00` + 7.5 °C, `Tg3K` = `Tg3J` + 4.9 °C) whose ranking changes with the load; the value was also 5–7.5 °C above every real sensor
+- [x] `SensorCopyFilter` drops keys that copy their predecessor plus a constant (`TMP-3`); the GPU reads all its remaining sensors every second (`TMP-2`)
+- [x] Found on the way: a parked P-cluster's `Tp` keys read 40 °C or nothing, so a CPU whose four kept keys were P-core keys showed 40 °C or a gap until the next rescan; a CPU fall of 8 °C or more within a second, or a vanished value, now rescans at once (`TMP-2`); review fixes: GPU sensors without a reading at a rescan are still read, a key compared with a copy is compared with that copy's source. Live run with GPU and CPU load: no steps on the GPU, no gaps
+- [x] Found by the owner after the first fix: the GPU temperature was still a single dot in the graph. The GPU powers down at idle and all its `Tg` keys read 0, so it had no value for seconds to minutes (also the cause of the original gaps). The GPU-area die keys (`Tf14`–`Tf2A`) keep measuring and stand in meanwhile (`TMP-4`)
+- [x] Idle cost of the Release build 3.7 % of one core (4.1 % for the previous build, within run-to-run noise); WattKit 0.9.1
+
+**Commit:** `fix(wattkit): steady temperatures without copies`
 
 ## Phase 13 — Verification and release
 

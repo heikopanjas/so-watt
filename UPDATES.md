@@ -4,6 +4,20 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (WattKit v0.9.1, steady temperatures)
+
+- fixed: the gpu temperature stepped by 1.5–2.1 °C at every 30 s rescan; on m3 max the hottest `Tg` keys were copies of another key plus 4.9–7.5 °C, and which copy ranked first changed with the load, so the value also sat 5–7.5 °C above every real sensor
+- new `SensorCopyFilter`: a key whose offset to its predecessor stays within 0.0001 °C while the predecessor moves 1 °C is a copy and no longer read; measured copies match to float rounding, real neighbours drift apart by more than 0.2 °C (`TMP-3`)
+- the gpu reads all its remaining sensors every second (16 on m3 max) instead of the 4 hottest; the cpu keeps the 4 hottest and the 30 s rescan, since it has about 80 real sensors (`TMP-2`)
+- found on the way: a parked p-cluster's `Tp` keys read exactly 40 °C, or nothing for a moment, so the cpu showed 40 °C or a gap until the next rescan; a cpu fall of 8 °C or more within a second, or a vanished value, now rescans at once
+- review fixes: a gpu sensor without a reading at a rescan is read again every second; a key compared with a copy found earlier is compared with that copy's source
+- the gpu gaps: the gpu powers down at idle and all its `Tg` keys read 0 meanwhile, for seconds to minutes; the die keys around it (`Tf14`, `Tf18`, `Tf19`, `Tf1A`, `Tf24`, `Tf28`, `Tf29`, `Tf2A` on m3 max) keep measuring, read within about 1 °C of the `Tg` sensors at idle, and now stand in while the gpu is off (`TMP-4`)
+- rationale for the fallback: the owner chose a measured value over a held one or a gap; the key names are chip-specific, so another chip shows a gap while its gpu is off
+- copy detection ignores a reading with an offset of exactly 0 on one side only, since parked keys share the 40 °C placeholder
+- idle cost of the release build 3.7 % of one core (4.1 % for the previous build, within noise); the extra smc reads take 4–7 ms per second
+- rationale: the owner saw the gpu temperature jump and leave gaps; owner chose to read every gpu sensor and to drop copies on the cpu too
+- version bump: WattKit 0.9.0 to 0.9.1 (PATCH - fix, no api change); app unchanged
+
 ### 2026-12-09 (v0.13.0 app, click to open, optional animation)
 
 - a click in the notch opens the panel at once, without the hover delay, also right after it closed while the pointer rests in the notch
