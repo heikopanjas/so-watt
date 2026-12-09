@@ -1,0 +1,256 @@
+# So, watt? — Implementation Plan
+
+Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases. Requirement IDs (`UI-3`, `WK-16`, …) refer to the specification.
+
+**How to use this plan**
+
+- Work through the phases in order. Check an item (`[x]`) when it is done and verified, in the same change that completes it.
+- Phase 0 is checked off before any code is written: it confirms the decisions this plan proposes.
+- Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
+- If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
+
+**Status:** Phase 0 done; Phase 1 next · Last updated 2026-12-09
+
+---
+
+## Phase 0 — Confirm decisions
+
+Writing this plan surfaced decisions the specification did not cover. The owner answered them on 2026-12-09; the specification, `AGENTS.md` and `UPDATES.md` carry the answers.
+
+### 0.1 Gaps in the specification
+
+- [x] **D-1 Quitting.** A **Quit So, watt?** button in the settings window (`UI-15b`). Phase 7.
+- [x] **D-2 Launch at login.** A **Launch at login** toggle in settings, using `SMAppService.mainApp` (no helper), off by default (`UI-15c`). Phase 7.
+- [x] **D-3 Hotkey display.** The hotkey opens the panel on the display under the pointer; hover opens on the display being hovered (`UI-3a`). Phase 5.
+- [x] **D-4 Panel during first-launch calibration.** It stays open until calibration finishes; pointer-leave and click-outside don't close it, Esc and the hotkey do. Calibration keeps running when the panel is closed (`UI-16a`). Phase 8.
+- [x] **D-5 Virtual notch size.** 200 pt wide, as tall as the menu bar on that display (`UI-6a`). Phase 4.
+
+### 0.2 Technical choices
+
+- [x] **T-1 Repository layout.** `WattKit` as its own Swift package in `WattKit/`, the app in `SoWatt/`, `project.yml` at the root:
+
+  ```
+  so-watt/
+  ├── project.yml              XcodeGen spec (SoWatt app, SoWattTests, local WattKit package)
+  ├── SoWatt/                  app sources (SwiftUI) and Info.plist
+  ├── SoWattTests/             unit tests for app logic (T-6)
+  ├── WattKit/
+  │   ├── Package.swift
+  │   ├── Sources/CIOReport/   C module for IOReport (from sysq)
+  │   ├── Sources/WattKit/
+  │   └── Tests/WattKitTests/  Core/, Support/, Fixtures/
+  ├── Scripts/coverage.sh      coverage gate for WattKit
+  └── Docs/
+  ```
+
+  `swift test` runs inside `WattKit/`.
+- [x] **T-2 Hotkey.** [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) (MIT) registers the global hotkey, stores it in `UserDefaults` and provides the SwiftUI recorder. It is a dependency of the app target only, pinned to an exact version; `WattKit` stays dependency-free. It needs no Accessibility permission.
+- [x] **T-3 Pointer and clicks.** `NSEvent` global and local monitors for `mouseMoved` (hover dwell, `UI-4`) and mouse-down (click outside, `UI-11`). Mouse monitors need no Accessibility permission.
+- [x] **T-4 Sampling engine API.** `WattKit` exposes one long-running engine that owns the IOReport subscription in a single task and publishes one `Report` per second through an `AsyncStream`. The app consumes it in a `@MainActor @Observable` model.
+- [x] **T-5 60-second history in WattKit.** A fixed-size `History` (ring buffer of 60 reports) lives in `WattKit` and is covered by the gate.
+- [x] **T-6 App logic tests.** Pure decision logic in the app (hover dwell, close rules, chart gap segmentation) gets a `SoWattTests` unit test target, run with `xcodebuild test`. It is not part of the 100 % gate, which covers `WattKit` only (`QA-2`).
+- [x] **T-7 Hardware test switch.** `WATTKIT_HARDWARE_TESTS=1` enables the `.hardware` tests.
+- [x] **T-8 Version.** Two version numbers, each bumped per `AGENTS.md` when its part changes: the app's `MARKETING_VERSION` in `project.yml`, and `wattKitVersion` in `WattKit/Sources/WattKit/Version.swift`. Both start at 0.1.0.
+- [x] **T-9 Signing.** Local builds only (`DI-1`): "Sign to Run Locally", no App Sandbox (IOReport), hardened runtime off for now. Revisit when binary releases come.
+
+**Done when:** every item is checked, the specification and `AGENTS.md` carry the confirmed answers, and `UPDATES.md` logs them. ✔
+
+---
+
+## Phase 1 — Repository scaffolding
+
+- [ ] Create the layout from T-1 with placeholder sources so everything builds
+- [ ] `WattKit/Package.swift`: swift-tools-version 6.0, macOS 15, Swift 6 language mode, targets `CIOReport` (system library), `WattKit`, `WattKitTests`; no third-party dependencies (`NF-4`)
+- [ ] `project.yml`: app target `SoWatt`, bundle ID `com.panjas.SoWatt` (`NM`), deployment target macOS 15, arm64 only (`NF-2`), local package `WattKit`, `LSUIElement = YES` (no Dock icon, `UI-1`), display name `So, watt?`, `MARKETING_VERSION` 0.1.0 (T-8), "Sign to Run Locally", no sandbox (T-9)
+- [ ] `project.yml`: KeyboardShortcuts package pinned to an exact release, linked to `SoWatt` only (T-2)
+- [ ] `project.yml`: unit test target `SoWattTests` with Swift Testing (T-6)
+- [ ] `WattKit/Sources/WattKit/Version.swift`: `public let wattKitVersion = "0.1.0"` (T-8)
+- [ ] `xcodegen generate` produces `SoWatt.xcodeproj`; confirm it stays ignored (`.gitignore`, `DI-2`)
+- [ ] `Scripts/coverage.sh`: port sysq's gate, pointed at `WattKit/`, ignoring `Tests/` and `.build/`, unsetting `WATTKIT_HARDWARE_TESTS`
+- [ ] `LICENSE`: MIT (`NF-5`)
+- [ ] `README.md`: title `So, watt?`, subtitle "So, watt? — CPU, GPU & ANE power in your notch" (`NM-1`), requirements, build steps (`brew install xcodegen`, `xcodegen generate`, build in Xcode)
+- [ ] Set the GitHub repository description to the same subtitle (`NM-1`)
+
+**Done when:** `swift build` and `swift test` pass in `WattKit/`; `xcodegen generate` then `xcodebuild -scheme SoWatt build` and `xcodebuild -scheme SoWatt test` succeed; the built app launches with no Dock icon and no window.
+**Commit:** `chore: scaffold SoWatt app and WattKit package`
+
+---
+
+## Phase 2 — Port sysq's sampling code into WattKit
+
+Source: `../sysq/Sources/SysqCore`, `../sysq/Sources/CIOReport`, `../sysq/Tests/SysqTests`. Copy, then adapt; sysq is never a dependency (`AR-2`).
+
+### 2.1 Files
+
+| sysq file | Action |
+| --- | --- |
+| `CIOReport/CIOReport.h`, `module.modulemap` | Copy unchanged |
+| `IOReportAPI`, `LiveIOReport`, `IOReportSubscription`, `IOReportError`, `ChannelSample`, `ChannelValue`, `ChannelMath`, `ChannelPoller`, `StateResidency` | Copy (IOReport access, `DM-1`, `WK-7`, `WK-8`) |
+| `Processor`, `ProcessorSampler`, `CPUSampler`, `GPUSampler`, `ANESampler`, `ANEUtilizationStrategy` | Copy (`WK-1`, `WK-2`, `WK-5`, `WK-10`, `DS-1`) |
+| `ProcessorReading`, `MetricValue`, `ProcessorReport` | Copy (`WK-6`, `WK-9`) |
+| `Report` | Adapt: keep `timestamp` and the three processor reports; drop `schemaVersion` and the JSON line-format notes (no CLI output) |
+| `Report+Text` | Drop (CLI text output) |
+| `Calibration`, `ProcessorCalibration`, `CalibrationStore`, `CalibrationError`, `PowerCalibrator` | Copy (`WK-11`–`WK-15`) |
+| `LoadGenerator`, `CPULoadGenerator`, `GPULoadGenerator`, `GPULoadError`, `ANELoadGenerator`, `ANELoadError`, `ImageClassifier`, `VisionImageClassifier` | Copy (`WK-3`) |
+| `SystemInfo`, `Unwrap` | Copy |
+| `Version` | Replaced by `wattKitVersion` from Phase 1 (T-8) |
+
+- [ ] Copy the files from the table; rename "sysq" in doc comments and error messages to WattKit or So, watt? where they describe this product
+- [ ] Make the API `public` only where the app needs it
+- [ ] Keep sysq's rule: no default argument values in `WattKit/Sources` (coverage gate)
+
+### 2.2 Tests
+
+- [ ] Copy `Tests/SysqTests/Core/*` except tests for dropped files; copy `Support/` (`FakeIOReport`, `FakeImageClassifier`, `FakeLoadGenerator`, `Fixture`, `MLComputeDevice+NeuralEngine`, `Tag+Hardware`) and `Fixtures/` (`m3max-macos15-idle.json`, `m3max-macos15-load.json`)
+- [ ] Drop `Commands/` tests and `OutputRecorder`, `CommandEnvironment+Fake` (CLI only)
+- [ ] Switch the hardware suite to `WATTKIT_HARDWARE_TESTS` (T-7)
+- [ ] Adapt `ReportTests` to the reduced `Report`
+
+**Done when:** `Scripts/coverage.sh` passes at 100 % lines, functions and regions; `WATTKIT_HARDWARE_TESTS=1 swift test` passes on this Mac.
+**Commit:** `feat(wattkit): port sampling code from sysq`
+
+---
+
+## Phase 3 — WattKit engine, history and calibration
+
+sysq's sampling loop and first-run calibration live in the CLI (`../sysq/Sources/sysq/Monitor.swift`). Lift them into library types that the app can drive.
+
+### 3.1 Sampling engine (`WK-1`, `WK-7`–`WK-9`, `WK-13`, `WK-16`, T-4)
+
+- [ ] `SamplingEngine`: subscribes to the union of the three samplers' groups, polls every 250 ms, aggregates four readings into one `Report` per second, publishes it through an `AsyncStream<Report>`
+- [ ] ANE strategy fixed to `max` (`WK-5`)
+- [ ] Each report raises stored peaks when a higher value is measured and saves them (`WK-13`); never creates a peak from live readings
+- [ ] Reports carry power relative to the current calibration (`WK-4`); an uncalibrated processor has `powerPercentOfPeak == nil`
+- [ ] The engine picks up a new calibration (after first launch or Calibrate again) without restarting
+- [ ] Injectable dependencies (IOReport API, sample interval, calibration store, clock-independent tests) in one environment value, as sysq's `CommandEnvironment`
+- [ ] Missing IOReport groups produce unavailable values, never a crash (`WK-6`)
+
+### 3.2 History (`UI-7a`, `WK-16`, T-5)
+
+- [ ] `History`: ring buffer of the last 60 `Report`s, O(1) append, ordered read-out for the charts
+- [ ] Unavailable values stay `nil` in the history (`UI-9`)
+
+### 3.3 Calibration coordinator (`WK-3`, `WK-10a`–`WK-14`, `UI-15a`, `UI-16`)
+
+- [ ] Store path `~/Library/Application Support/SoWatt/calibration.json` (`WK-10a`); never reads sysq's file
+- [ ] `CalibrationCoordinator.calibrateMissing()`: calibrates each processor without an entry for this chip, in order CPU, GPU, ANE; a failure stores a `null` entry (`WK-14`)
+- [ ] `CalibrationCoordinator.calibrateAll()`: Calibrate again; replaces an entry on success, keeps it on failure (`UI-15a`)
+- [ ] Progress events (`AsyncStream`): processor started, processor finished (peak or failure), all done. The UI shows these in the panel and the settings window
+- [ ] Only one calibration runs at a time; a second request while one runs is ignored
+- [ ] Sampling continues during calibration
+
+**Done when:** coverage gate at 100 % including the new types; a hardware test runs the engine for a few seconds and receives reports with available CPU and GPU values.
+**Commit:** `feat(wattkit): add sampling engine, history, calibration`
+
+---
+
+## Phase 4 — App shell and notch geometry
+
+### 4.1 App lifecycle (`UI-1`, `UI-2`)
+
+- [ ] SwiftUI `App` with an `NSApplicationDelegateAdaptor`; no `WindowGroup`, so no window opens at launch
+- [ ] `AppModel` (`@MainActor @Observable`): owns the engine, the history and the calibration state; starts sampling at launch (`WK-16`)
+- [ ] Verify nothing is drawn while idle: no visible window, no Dock icon, no menu bar item
+
+### 4.2 Notch geometry (`UI-4`, `UI-6`, `UI-6a`)
+
+- [ ] `NotchGeometry`: per `NSScreen`, the notch rectangle from `safeAreaInsets.top` and `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`; for displays without a notch, a virtual notch at the top centre, 200 pt wide and as tall as that display's menu bar (D-5)
+- [ ] React to display changes (`NSApplication.didChangeScreenParametersNotification`): displays added, removed, rearranged, resolution changed
+
+**Done when:** the app runs invisibly and logs correct notch rectangles for the built-in and an external display.
+**Commit:** `feat(app): add app shell and notch geometry`
+
+---
+
+## Phase 5 — Notch panel and triggers
+
+### 5.1 Panel window (`UI-6`, `NF-7`)
+
+- [ ] `NotchPanel`: borderless `NSPanel` (non-activating, can become key, level above the menu bar, joins all Spaces including full-screen apps, transparent background, no shadow) hosting SwiftUI through `NSHostingView`
+- [ ] `NotchShape`: SwiftUI `Shape` with the notch's black fill and rounded lower corners; animatable width and height so the panel grows out of the notch
+- [ ] Open animation from notch size to panel size; reverse on close; the window is ordered out after closing so nothing is drawn (`UI-2`)
+
+### 5.2 Opening (`UI-3`–`UI-5`)
+
+- [ ] Hotkey: `KeyboardShortcuts.Name("togglePanel")` with default ⌃⌥⌘W; `onKeyUp` toggles the panel; the library re-registers when the user changes it (T-2)
+- [ ] `HoverTrigger`: pointer inside a notch rectangle for more than 1 s opens the panel on that display; leaving earlier cancels (`UI-5`)
+- [ ] Hotkey opens the panel on the display under the pointer (D-3, `UI-3a`)
+
+### 5.3 Closing (`UI-11`, `UI-12`)
+
+- [ ] Pointer leaves the panel → close after a short grace period (start with 300 ms; tune by hand)
+- [ ] Esc → close (panel is key window while open)
+- [ ] Click outside the panel → close
+- [ ] Hotkey while open → close
+- [ ] Focus returns to the previously active app after closing
+- [ ] During first-launch calibration, pointer-leave and click-outside don't close the panel; Esc and the hotkey still do (D-4, `UI-16a`)
+
+### 5.4 Tests (T-6)
+
+- [ ] Unit tests for the hover dwell and close-rule state machine with an injected clock
+
+**Done when:** every open and close path works by hand on the built-in display and an external display, including over a full-screen app.
+**Commit:** `feat(app): add notch panel with hotkey and hover`
+
+---
+
+## Phase 6 — Graphs
+
+Load the `swiftui-pro` and `dataviz` skills first.
+
+- [ ] Panel layout: three graph pairs (CPU, GPU, ANE), load left and power right (`UI-7`), plus the gear button (`UI-13`)
+- [ ] `LoadChart` (Swift Charts): 0–100 % fixed scale, 60 s of history (`UI-7a`)
+- [ ] `PowerChart` (Swift Charts): fixed 0 … calibrated peak (W) scale, labelled in W (`UI-8`); before calibration, a scale that grows with the highest value seen (`UI-17`)
+- [ ] CPU charts draw three lines: total, E, P; CPU power lines all use the CPU total's peak scale (`UI-10`). Legend or direct labels for E and P
+- [ ] Unavailable values: split each series at `nil` into separate segments so gaps are visible and never drawn as 0 (`UI-9`); unit test the segmentation (T-6)
+- [ ] Current value shown next to each graph (last report's peak), `–` when unavailable
+- [ ] Colours readable on the black panel; check with Increase Contrast and the colour-blind filters
+- [ ] Charts update once per second without re-creating the views
+
+**Done when:** with `sysq load` running (`QA-5`), each graph follows the load; a processor without counters shows gaps, not zeros.
+**Commit:** `feat(app): add load and power charts`
+
+---
+
+## Phase 7 — Settings window
+
+- [ ] Gear button in the panel opens the settings window (`UI-13`); a SwiftUI `Settings` scene opened with `openSettings`, or a dedicated `Window` scene if `Settings` misbehaves without a Dock icon
+- [ ] The app activates while settings are open so the window can take focus; still no Dock icon (`UI-14`)
+- [ ] Hotkey recorder: `KeyboardShortcuts.Recorder` for `togglePanel`, plus a reset to ⌃⌥⌘W (`UI-15`, T-2)
+- [ ] **Calibrate again** button: runs `calibrateAll()`, shows per-processor progress and the result (new peak or failure), disabled while running (`UI-15a`)
+- [ ] Current calibration per processor (peak W, or "not calibrated")
+- [ ] **Quit So, watt?** button (D-1, `UI-15b`)
+- [ ] **Launch at login** toggle with `SMAppService.mainApp`, off by default; reflects the real status, including when the user removes the login item in System Settings (D-2, `UI-15c`)
+
+**Done when:** a changed hotkey works immediately and after relaunch; Calibrate again updates the power scales without a restart.
+**Commit:** `feat(app): add settings window`
+
+---
+
+## Phase 8 — First launch
+
+- [ ] At launch, if any processor has no calibration entry for this chip, start `calibrateMissing()` (`UI-16`)
+- [ ] The panel opens on its own and shows progress per processor (about 10 s each) and that fans may spin up
+- [ ] The panel stays open until calibration finishes; Esc and the hotkey close it, calibration continues in the background, and the panel shows the current progress when reopened (D-4, `UI-16a`)
+- [ ] Power graphs show W without a % scale until their processor is calibrated (`UI-17`)
+- [ ] A failed calibration shows a short message pointing to **Calibrate again** (`WK-14`)
+
+**Done when:** after deleting `~/Library/Application Support/SoWatt/calibration.json`, the next launch calibrates with visible progress, and the following launch does not calibrate.
+**Commit:** `feat(app): calibrate on first launch`
+
+---
+
+## Phase 9 — Verification and release readiness
+
+- [ ] Manual check of every `UI-*` requirement on the built-in display and an external display, with `sysq load --cpu`, `--gpu`, `--ane` and all three together (`QA-5`)
+- [ ] Idle cost: measure the app's CPU use with the panel closed over several minutes and record the number in `UPDATES.md` (continuous sampling, `WK-16`)
+- [ ] Memory stays flat over an hour (history is bounded, `UI-7a`)
+- [ ] Sleep and wake, display connect and disconnect, and Space or full-screen changes don't break sampling, the hotkey or the panel position
+- [ ] `Scripts/coverage.sh` at 100 %; `WATTKIT_HARDWARE_TESTS=1 swift test` passes; `xcodebuild -scheme SoWatt test` passes
+- [ ] `swift-format` over all sources; `/code-review` on the full diff
+- [ ] README: screenshot, build steps, how calibration works, sysq credit
+- [ ] Delete `Docs/so-watt-handoff.md`; it was replaced by the specification
+- [ ] App version 1.0.0 in `project.yml` once every item above is checked; `wattKitVersion` 1.0.0 as well
+
+**Done when:** every item in this plan is checked.
+**Commit:** `chore: release 1.0.0`
