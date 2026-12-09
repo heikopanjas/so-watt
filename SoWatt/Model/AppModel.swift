@@ -45,11 +45,15 @@ final class AppModel {
         }
     }
 
-    /// Calibrates the processors without an entry on this chip (first launch, `UI-16`).
-    func calibrateMissing() -> Void {
-        Task {
-            await self.coordinator.calibrateMissing()
-        }
+    /// Whether a processor has no calibration entry on this chip yet, so first-launch calibration is due (`UI-16`).
+    func needsCalibration() async -> Bool {
+        return await self.book.uncalibrated.isEmpty == false
+    }
+
+    /// Calibrates the processors without an entry on this chip and returns when done (first launch, `UI-16`). Call it
+    /// from a task that lives as long as the app, so closing the panel does not cancel it (`UI-16a`).
+    func calibrateMissing() async -> Void {
+        await self.coordinator.calibrateMissing()
     }
 
     /// Calibrates every processor again (Calibrate again, `UI-15a`).

@@ -100,6 +100,18 @@ struct PanelTriggers {
         return .open(notch)
     }
 
+    /// Opens the panel on `notch` without user input and pins it, for first-launch calibration (`UI-16`, `UI-16a`).
+    /// Returns `nil` when it is open already; it is pinned either way.
+    mutating func openPinned(on notch: Notch) -> Action? {
+        self.isPinned = true
+        if case .open = self.state {
+            return nil
+        }
+
+        self.state = .open(notch, pointerEntered: false, leftAt: nil)
+        return .open(notch)
+    }
+
     /// Esc closes the panel, also while it is pinned (`UI-11`, `UI-16a`).
     mutating func escapePressed() -> Action? {
         guard case .open = self.state else {

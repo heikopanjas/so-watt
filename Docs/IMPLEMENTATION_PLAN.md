@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–7 done; Phase 8 next · Last updated 2026-12-09
+**Status:** Phases 0–7 done; Phase 8 built and verified, look and feel to check by hand · Last updated 2026-12-09
 
 ---
 
@@ -256,13 +256,14 @@ Load the `swiftui-pro` and `dataviz` skills first.
 
 ## Phase 8 — First launch
 
-- [ ] At launch, if any processor has no calibration entry for this chip, start `calibrateMissing()` (`UI-16`). Not when the app runs as the host of `SoWattTests`, or every test run would load CPU, GPU and ANE for 30 s
-- [ ] The panel opens on its own and shows progress per processor (about 10 s each) and that fans may spin up
-- [ ] The panel stays open until calibration finishes; Esc and the hotkey close it, calibration continues in the background, and the panel shows the current progress when reopened (D-4, `UI-16a`)
-- [ ] Power graphs show W without a % scale until their processor is calibrated (`UI-17`)
-- [ ] A failed calibration shows a short message pointing to **Calibrate again** (`WK-14`)
+- [x] At launch, if any processor has no calibration entry for this chip, start `calibrateMissing()` (`UI-16`), in a task owned by the app delegate. Not when the app runs as the host of `SoWattTests` (`XCTestConfigurationFilePath` set); verified: a test run without a calibration file creates none
+- [x] The panel opens on its own on the main display and shows progress per processor (about 10 s each) and that fans may spin up (`CalibrationProgressView`; "Waiting" for processors not yet measured)
+- [x] The panel stays open until calibration finishes; Esc and the hotkey close it, calibration continues in the background, and the panel shows the current progress when reopened (D-4, `UI-16a`): `PanelTriggers.openPinned(on:)`, unpinned when the run ends. After the run the panel shows the results until it closes
+- [x] Power graphs show W without a % scale until their processor is calibrated (`UI-17`): the "of … W" label appears only with a calibrated peak
+- [x] A failed calibration shows a short message pointing to **Calibrate again** (`WK-14`), in the panel's calibration results
+- [x] App version 0.6.0 (MINOR: first-launch calibration)
 
-**Done when:** after deleting `~/Library/Application Support/SoWatt/calibration.json`, the next launch calibrates with visible progress, and the following launch does not calibrate.
+**Done when:** after deleting `~/Library/Application Support/SoWatt/calibration.json`, the next launch calibrates with visible progress, and the following launch does not calibrate. Verified 2026-12-10 on M3 Max: the panel opened by itself within 3 s, the file was rebuilt with CPU 49.3 W (E 2.4, P 47.0), GPU 22.2 W, ANE 2.6 W; the next launch opened no window and did not load. How the progress looks, and Esc or the hotkey during the run, are for the owner to check by hand.
 **Commit:** `feat(app): calibrate on first launch`
 
 ---

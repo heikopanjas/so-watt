@@ -9,6 +9,14 @@ enum CalibrationDetail {
             return String(localized: "Measuring…")
         }
 
+        if calibration == nil {
+            if status.isRunning == true {
+                if status.outcomes[processor] == nil {
+                    return String(localized: "Waiting")
+                }
+            }
+        }
+
         let peak = calibration?.peakPowerWatts
         if status.outcomes[processor] == .failed {
             guard let peak else {

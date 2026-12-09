@@ -39,4 +39,11 @@ struct CalibrationDetailTests {
         #expect(CalibrationDetail.text(for: .cpu, calibration: Self.calibrated, status: status) == "Failed, keeps \(ValueFormat.power(42))")
         #expect(CalibrationDetail.text(for: .cpu, calibration: Self.unmeasurable, status: status) == "Failed")
     }
+
+    @Test func uncalibratedProcessorWaitsForItsTurn() {
+        let status = Self.status([.measuring(.cpu)])
+
+        #expect(CalibrationDetail.text(for: .ane, calibration: nil, status: status) == "Waiting")
+        #expect(CalibrationDetail.text(for: .gpu, calibration: Self.calibrated, status: status) == ValueFormat.power(42))
+    }
 }

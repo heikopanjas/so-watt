@@ -84,6 +84,23 @@ final class PanelController {
         }
     }
 
+    /// Opens the panel on the main display, pinned and showing calibration progress, for first-launch calibration
+    /// (`UI-16`, `UI-16a`).
+    func showForCalibration() -> Void {
+        guard let notch = self.notchLocator.notches.first else {
+            return
+        }
+
+        self.presentation.showsCalibration = true
+        self.perform(self.triggers.openPinned(on: notch))
+    }
+
+    /// Calibration is over: the panel closes by the usual rules again.
+    func calibrationFinished() -> Void {
+        self.triggers.isPinned = false
+        self.scheduleTick()
+    }
+
     private func pointerMoved() -> Void {
         let location = NSEvent.mouseLocation
         let notch = self.notchLocator.notches.first { PanelGeometry.contains($0.rect, location) }
@@ -140,6 +157,7 @@ final class PanelController {
 
     private func hide() -> Void {
         self.presentation.isExpanded = false
+        self.presentation.showsCalibration = false
         Task {
             try? await Task.sleep(for: .seconds(NotchPanelView.animationDuration))
             // Reopened while closing: keep the window.

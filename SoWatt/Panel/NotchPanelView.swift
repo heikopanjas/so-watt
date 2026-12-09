@@ -21,7 +21,7 @@ struct NotchPanelView: View {
             .overlay(alignment: .top) {
                 if self.presentation.isExpanded == true {
                     // Laid out at full size from the start, so the content does not reflow while the panel grows.
-                    PanelContentView(model: self.model, topInset: self.presentation.notchSize.height)
+                    PanelContentView(model: self.model, topInset: self.presentation.notchSize.height, showsCalibration: self.presentation.showsCalibration)
                         .frame(width: PanelGeometry.expandedSize.width, height: PanelGeometry.expandedSize.height)
                         .transition(.opacity)
                 }

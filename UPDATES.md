@@ -4,6 +4,15 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.6.0 app, WattKit v0.3.1, phase 8 first launch)
+
+- at launch, if a processor has no calibration entry, the app opens the panel on the main display, pinned, and calibrates the missing processors in a task owned by the app delegate; not when hosting `SoWattTests`
+- the panel shows calibration instead of the graphs while a run goes on, and after a first-launch run the results until it closes; a failure points to Calibrate Again
+- "Waiting" for processors not yet measured in a run; the power graph's "of … W" scale appears only once a processor is calibrated
+- verified on M3 Max after deleting the calibration file: panel opened within 3 s, calibration stored CPU 49.3 W, GPU 22.2 W, ANE 2.6 W, the next launch stayed closed and idle, and a test run without the file did not calibrate
+- 44 app tests pass
+- version bump: app 0.5.0 to 0.6.0 (MINOR - first-launch calibration)
+
 ### 2026-12-10 (v0.5.0 app, WattKit v0.3.1, phase 7 settings window)
 
 - added the settings window as the SwiftUI `Settings` scene, opened from a gear beside the notch with `openSettings` after activating the app; it deactivates on close so focus returns to the previous app

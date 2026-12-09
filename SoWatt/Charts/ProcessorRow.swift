@@ -8,6 +8,9 @@ struct ProcessorRow: View {
     let timeRange: ClosedRange<Date>
     let powerScale: Double
 
+    /// Without a calibrated peak the power graph shows plain watts, without a scale to compare against (`UI-17`).
+    let isCalibrated: Bool
+
     var body: some View {
         let series = ChartSeries.all(hasClusters: self.processor == .cpu)
         return HStack(alignment: .top, spacing: 14) {
@@ -32,11 +35,19 @@ struct ProcessorRow: View {
             MetricCell(
                 title: "Power",
                 value: ValueFormat.power(ChartData.latest(of: .power, for: self.processor, in: self.reports)),
-                scale: ValueFormat.power(self.powerScale),
+                scale: self.powerScaleText,
                 chart: MetricChart(
                     points: ChartData.points(of: .power, for: self.processor, series: series, in: self.reports), timeRange: self.timeRange, maximum: self.powerScale)
             )
             .accessibilityLabel("\(self.processor.label) power")
         }
+    }
+
+    private var powerScaleText: String? {
+        guard self.isCalibrated == true else {
+            return nil
+        }
+
+        return ValueFormat.power(self.powerScale)
     }
 }

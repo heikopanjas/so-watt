@@ -161,4 +161,32 @@ struct PanelTriggersTests {
         #expect(escaped.escapePressed() == .close)
         #expect(toggled.hotkeyPressed(notchUnderPointer: nil) == .close)
     }
+
+    @Test func openPinnedOpensWithoutInputAndPins() {
+        var triggers = PanelTriggers()
+
+        #expect(triggers.openPinned(on: Self.builtIn) == .open(Self.builtIn))
+        #expect(triggers.isPinned == true)
+
+        triggers.pointerMoved(over: nil, isInsidePanel: true, at: Self.at(0))
+        triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(100))
+        #expect(triggers.tick(at: Self.at(1000)) == nil)
+        #expect(triggers.clickedOutside() == nil)
+    }
+
+    @Test func openPinnedWhileOpenOnlyPins() {
+        var triggers = Self.openedByHover()
+
+        #expect(triggers.openPinned(on: Self.external) == nil)
+        #expect(triggers.isPinned == true)
+        #expect(triggers.openNotch == Self.builtIn)
+    }
+
+    @Test func unpinnedPanelClosesNormallyAgain() {
+        var triggers = PanelTriggers()
+        _ = triggers.openPinned(on: Self.builtIn)
+        triggers.isPinned = false
+
+        #expect(triggers.clickedOutside() == .close)
+    }
 }
