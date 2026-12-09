@@ -121,6 +121,12 @@ When initializing a session or analyzing the workspace, refer to instruction fil
   - Power as a percentage of the chip's calibrated peak, which gives the power graphs a fixed 0–100 % scale
   - Calibration under full load (SIMD math on CPU, Metal kernel on GPU, Vision classification on ANE), stored per chip
   - ANE channels combined by a strategy (`max`, `af-bw` or `average`); the default is sysq's default
+- **WattKit structure:**
+  - `WattKitEnvironment` holds everything outside the process (IOReport, load generators, chip name, calibration file, durations). The app uses `.live`; tests build fakes (`Support/WattKitEnvironment+Fake.swift`)
+  - `SamplingEngine` is an `AsyncSequence` of one `Report` per second. Its iterator owns the non-Sendable IOReport subscription, so sampling runs exactly while the app iterates; no producer task, no buffer
+  - `CalibrationBook` (actor) is the single owner of this chip's calibration: the engine raises peaks through it, the `CalibrationCoordinator` (actor) stores new measurements through it
+  - `History` is the 60-report ring buffer the app keeps
+  - Public API: only what the app uses (data model, engine, history, book, coordinator, `WattKitEnvironment.live`, `wattKitVersion`). Everything else stays internal; tests use `@testable import WattKit`
 - **Unavailable is not zero.** A missing counter produces an unavailable value. The UI must handle it without crashing and without drawing a false zero.
 - **IOReport only.** Read every value from IOReport. Never use `powermetrics`.
 - **Notch panel triggers.** The panel opens on a global hotkey (default ⌃⌥⌘W, changeable), or when the pointer rests inside the notch area for more than 1 second. The delay stops the panel from opening when the pointer only passes through the notch on its way to the menu bar. Displays without a notch get a virtual notch at the top centre.

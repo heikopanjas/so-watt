@@ -1,7 +1,8 @@
 import CoreML
 import Testing
 import Vision
-import WattKit
+
+@testable import WattKit
 
 struct ANELoadGeneratorTests {
     @Test func pinsNeuralEngineAndCountsRequests() throws {

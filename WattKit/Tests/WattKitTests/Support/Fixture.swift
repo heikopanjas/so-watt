@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 /// Recorded `sysq dump --group PMP0 --group "Energy Model" --json` output, one second apart.
 enum Fixture: String {

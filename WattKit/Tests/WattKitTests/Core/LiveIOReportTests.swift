@@ -1,5 +1,6 @@
 import Testing
-import WattKit
+
+@testable import WattKit
 
 /// Runs the real IOReport forwarding calls on groups every Apple silicon Mac has. No ANE activity needed.
 struct LiveIOReportTests {

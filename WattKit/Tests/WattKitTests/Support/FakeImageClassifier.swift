@@ -1,6 +1,7 @@
 import CoreML
 import Vision
-import WattKit
+
+@testable import WattKit
 
 /// Counts classifications instead of running Vision.
 final class FakeImageClassifier: ImageClassifier {

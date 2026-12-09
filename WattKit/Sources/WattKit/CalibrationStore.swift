@@ -3,20 +3,16 @@ import Foundation
 /// Reads and writes the per-chip calibration file.
 ///
 /// A missing, unreadable or outdated file counts as empty, so calibration runs again instead of failing.
-public struct CalibrationStore: Sendable {
-    public let url: URL
-
-    public init(url: URL) {
-        self.url = url
-    }
+struct CalibrationStore: Sendable {
+    let url: URL
 
     /// The stored entry for `processor` on `chip`, or `nil` when it has never been calibrated there.
-    public func calibration(of processor: Processor, on chip: String) -> ProcessorCalibration? {
+    func calibration(of processor: Processor, on chip: String) -> ProcessorCalibration? {
         return self.load().chips[chip]?[processor]
     }
 
     /// Stores `calibration` for `processor` on `chip`, keeping all other entries.
-    public func save(_ calibration: ProcessorCalibration, of processor: Processor, on chip: String) throws -> Void {
+    func save(_ calibration: ProcessorCalibration, of processor: Processor, on chip: String) throws -> Void {
         var file = self.load()
         file.chips[chip, default: [:]][processor] = calibration
 

@@ -4,7 +4,7 @@ import CoreFoundation
 ///
 /// ``LiveIOReport`` forwards each call to `libIOReport`. Channel dictionaries are opaque: only the same API instance
 /// that produced them can read them.
-public protocol IOReportAPI {
+protocol IOReportAPI {
     /// Descriptions of every channel on this Mac.
     func copyAllChannels() -> CFMutableDictionary?
 

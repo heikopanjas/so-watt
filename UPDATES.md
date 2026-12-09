@@ -4,6 +4,18 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.1.0 app, WattKit v0.3.0, phase 3 engine and calibration, 22:00)
+
+- added `WattKitEnvironment`, `SamplingEngine`, `History`, `CalibrationBook`, `CalibrationCoordinator` and `CalibrationProgress`
+- `SamplingEngine` is an `AsyncSequence` instead of a task feeding an `AsyncStream` (T-4 said `AsyncStream`)
+- rationale: the iterator owns the non-Sendable subscription, sampling runs only while the app iterates, cancellation is structured, and the endless producer loop left unreachable code that broke the coverage gate
+- fixed a sysq bug for a long-running app: after system sleep `ChannelPoller` replayed every missed 250 ms grid point back to back; it now restarts its grid
+- review fixes: a cancelled calibration no longer stores the remaining processors as failed (which would have stopped auto-calibration for good); releasing the coordinator ends its progress stream; the "ignored second request" test no longer depends on timing
+- added to phase 4: restart sampling after errors, single consumer of calibration progress, calibration in a model-owned task
+- narrowed WattKit's public API from 132 to about 50 declarations; tests use `@testable import WattKit`
+- coverage gate at 100 % (100 tests); hardware tests including a live engine report pass on M3 Max
+- version bump: WattKit 0.2.0 to 0.3.0 (MINOR - new engine and calibration API; narrowing counts as MINOR below 1.0); app unchanged at 0.1.0
+
 ### 2026-12-09 (v0.1.0 app, WattKit v0.2.0, phase 2 sysq port, 21:00)
 
 - ported sysq's `SysqCore` sampling, calibration and load generation into `WattKit`, with its tests, fakes and M3 Max fixtures

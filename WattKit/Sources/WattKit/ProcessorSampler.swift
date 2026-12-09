@@ -1,7 +1,7 @@
 /// Turns one interval's IOReport channel deltas into one processor's reading.
 ///
 /// Each processor has one sampler, so adding a processor does not touch the CLI.
-public protocol ProcessorSampler: Sendable {
+protocol ProcessorSampler: Sendable {
     /// The processor this sampler measures.
     var processor: Processor { get }
 

@@ -1,5 +1,6 @@
 import Testing
-import WattKit
+
+@testable import WattKit
 
 /// Runs the real CPU and GPU load generators briefly. Needs Metal, which every Apple silicon Mac has; no counters are read.
 struct LoadGeneratorTests {

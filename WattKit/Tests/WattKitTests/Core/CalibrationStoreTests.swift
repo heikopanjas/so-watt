@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct CalibrationStoreTests {
     private let store = CalibrationStore(url: .temporaryCalibrationFile())

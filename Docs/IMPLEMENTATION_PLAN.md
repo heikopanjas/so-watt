@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–2 done; Phase 3 next · Last updated 2026-12-09
+**Status:** Phases 0–3 done; Phase 4 next · Last updated 2026-12-09
 
 ---
 
@@ -118,33 +118,37 @@ sysq's sampling loop and first-run calibration live in the CLI (`../sysq/Sources
 
 ### 3.1 Sampling engine (`WK-1`, `WK-7`–`WK-9`, `WK-13`, `WK-16`, T-4)
 
-- [ ] `SamplingEngine`: subscribes to the union of the three samplers' groups, polls every 250 ms, aggregates four readings into one `Report` per second, publishes it through an `AsyncStream<Report>`
-- [ ] ANE strategy fixed to `max` (`WK-5`)
-- [ ] Each report raises stored peaks when a higher value is measured and saves them (`WK-13`); never creates a peak from live readings
-- [ ] Reports carry power relative to the current calibration (`WK-4`); an uncalibrated processor has `powerPercentOfPeak == nil`
-- [ ] The engine picks up a new calibration (after first launch or Calibrate again) without restarting
-- [ ] Injectable dependencies (IOReport API, sample interval, calibration store, clock-independent tests) in one environment value, as sysq's `CommandEnvironment`
-- [ ] Missing IOReport groups produce unavailable values, never a crash (`WK-6`)
+- [x] `SamplingEngine`: subscribes to the union of the three samplers' groups, polls every 250 ms, aggregates four readings into one `Report` per second. **Changed from T-4:** the engine is an `AsyncSequence` of `Report` instead of a producer task feeding an `AsyncStream`. Its iterator owns the non-Sendable subscription, sampling runs exactly while the app iterates, cancelling the app's task stops it, and there is no unstructured task, buffer or endless loop (the loop left an unreachable path that broke the coverage gate). Tested to iterate from the main actor
+- [x] `ChannelPoller` restarts its grid when it falls behind (for example after system sleep); before, it replayed every missed 250 ms grid point back to back
+- [x] ANE strategy fixed to `max` (`WK-5`)
+- [x] Each report raises stored peaks when a higher value is measured and saves them (`WK-13`); never creates a peak from live readings
+- [x] Reports carry power relative to the current calibration (`WK-4`); an uncalibrated processor has `powerPercentOfPeak == nil`
+- [x] The engine picks up a new calibration (after first launch or Calibrate again) without restarting: engine and coordinator share one `CalibrationBook` actor
+- [x] Injectable dependencies (IOReport API, load generators, chip name, calibration file, durations) in one `WattKitEnvironment` value, as sysq's `CommandEnvironment`; the app uses `WattKitEnvironment.live`
+- [x] Missing IOReport groups produce unavailable values, never a crash (`WK-6`); no group at all makes iteration throw
 
 ### 3.2 History (`UI-7a`, `WK-16`, T-5)
 
-- [ ] `History`: ring buffer of the last 60 `Report`s, O(1) append, ordered read-out for the charts
-- [ ] Unavailable values stay `nil` in the history (`UI-9`)
+- [x] `History`: ring buffer of the last 60 `Report`s, O(1) append, ordered read-out for the charts
+- [x] Unavailable values stay `nil` in the history (`UI-9`)
 
 ### 3.3 Calibration coordinator (`WK-3`, `WK-10a`–`WK-14`, `UI-15a`, `UI-16`)
 
-- [ ] Store path `~/Library/Application Support/SoWatt/calibration.json` (`WK-10a`); never reads sysq's file
-- [ ] `CalibrationCoordinator.calibrateMissing()`: calibrates each processor without an entry for this chip, in order CPU, GPU, ANE; a failure stores a `null` entry (`WK-14`)
-- [ ] `CalibrationCoordinator.calibrateAll()`: Calibrate again; replaces an entry on success, keeps it on failure (`UI-15a`)
-- [ ] Progress events (`AsyncStream`): processor started, processor finished (peak or failure), all done. The UI shows these in the panel and the settings window
-- [ ] Only one calibration runs at a time; a second request while one runs is ignored
-- [ ] Sampling continues during calibration
+- [x] Store path `~/Library/Application Support/SoWatt/calibration.json` (`WK-10a`); never reads sysq's file. A failed save is logged (`os.Logger`, category `calibration`) and the entry is still used until the app quits
+- [x] `CalibrationCoordinator.calibrateMissing()`: calibrates each processor without an entry for this chip, in order CPU, GPU, ANE; a failure stores a `null` entry (`WK-14`)
+- [x] `CalibrationCoordinator.calibrateAll()`: Calibrate again; replaces an entry on success, keeps it on failure (`UI-15a`)
+- [x] Progress events (`AsyncStream<CalibrationProgress>`): `measuring`, `measured` (with the new entry), `failed`, `finished`. A run that has nothing to do sends no events. The UI shows these in the panel and the settings window
+- [x] Only one calibration runs at a time; a second request while one runs is ignored
+- [x] Cancelling a run stores nothing for the processors not yet measured (they are calibrated automatically next time) and ends with `finished`; releasing the coordinator ends the progress stream (review findings)
+- Known limitation, ported from sysq: the load generators block a thread for the whole load (10 s) and ignore cancellation, so a cancelled run ends only after the current load
+- [x] Sampling continues during calibration
 
 ### 3.4 Public API
 
-- [ ] Narrow `WattKit`'s `public` declarations (132 after the port) to what the app uses: `Report`, `ProcessorReport`, `MetricValue`, `Processor`, the engine, `History` and the calibration coordinator with its progress events. Tests switch to `@testable import WattKit` (moved from Phase 2)
+- [x] Narrow `WattKit`'s `public` declarations (132 after the port, about 50 now) to what the app uses: `Report`, `ProcessorReport`, `MetricValue`, `Processor`, `ProcessorCalibration`, `SamplingEngine`, `History`, `CalibrationBook`, `CalibrationCoordinator` with `CalibrationProgress`, `WattKitEnvironment.live` and `wattKitVersion`. Tests use `@testable import WattKit` (moved from Phase 2)
+- [x] Bump `wattKitVersion` to 0.3.0 (MINOR: new engine and calibration API; the narrowed API counts as MINOR while below 1.0)
 
-**Done when:** coverage gate at 100 % including the new types; a hardware test runs the engine for a few seconds and receives reports with available CPU and GPU values.
+**Done when** (verified 2026-12-09): coverage gate at 100 % including the new types (100 tests, stable over repeated runs); a hardware test runs the live engine and receives a report with available CPU, GPU and ANE values.
 **Commit:** `feat(wattkit): add sampling engine, history, calibration`
 
 ---
@@ -155,6 +159,9 @@ sysq's sampling loop and first-run calibration live in the CLI (`../sysq/Sources
 
 - [ ] SwiftUI `App` with an `NSApplicationDelegateAdaptor`; no `WindowGroup`, so no window opens at launch
 - [ ] `AppModel` (`@MainActor @Observable`): owns the engine, the history and the calibration state; starts sampling at launch (`WK-16`)
+- [ ] The model restarts sampling after an error other than cancellation (for example a transient `samplingFailed`), after a short delay, so one failed IOReport sample does not stop sampling for the session (`WK-16`; review finding)
+- [ ] The model is the only consumer of `CalibrationCoordinator.progress` (an `AsyncStream` allows one iterator) and exposes the calibration state to the panel and the settings window
+- [ ] Calibration runs in a task owned by the model, never in a view's `.task`, so closing the panel does not cancel it (`UI-16a`)
 - [ ] Verify nothing is drawn while idle: no visible window, no Dock icon, no menu bar item
 
 ### 4.2 Notch geometry (`UI-4`, `UI-6`, `UI-6a`)

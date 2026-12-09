@@ -1,5 +1,6 @@
 import Foundation
-import WattKit
+
+@testable import WattKit
 
 extension ProcessorCalibration {
     /// A calibration with the given peaks, dated now.

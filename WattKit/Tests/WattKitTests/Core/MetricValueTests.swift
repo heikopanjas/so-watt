@@ -1,5 +1,6 @@
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct MetricValueTests {
     @Test func peakAndAverage() throws {

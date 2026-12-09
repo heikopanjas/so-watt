@@ -1,5 +1,5 @@
 /// How ``ANESampler`` combines the per-channel ANE residency values into one utilization figure.
-public enum ANEUtilizationStrategy: String, Sendable, CaseIterable {
+enum ANEUtilizationStrategy: String, Sendable, CaseIterable {
     /// The busiest ANE channel. Matches the channel that moves under load without double counting.
     case maximum = "max"
 

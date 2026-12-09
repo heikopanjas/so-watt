@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct PowerCalibratorTests {
     private static func calibrator(

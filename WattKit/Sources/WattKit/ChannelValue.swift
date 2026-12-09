@@ -1,5 +1,5 @@
 /// The value an IOReport channel reported for one sampling interval.
-public enum ChannelValue: Sendable, Codable, Equatable {
+enum ChannelValue: Sendable, Codable, Equatable {
     /// A counter delta, for example energy in the channel's unit.
     case simple(Int64)
 

@@ -1,5 +1,6 @@
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct ANESamplerTests {
     private static let oneSecond = Duration.seconds(1)

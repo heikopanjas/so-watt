@@ -1,6 +1,7 @@
 import CoreFoundation
 import Foundation
-import WattKit
+
+@testable import WattKit
 
 /// In-memory IOReport. Channels are plain dictionaries; a sample is the subscribed channel list and a delta is the later
 /// sample, so every delta reports the channels' configured values.

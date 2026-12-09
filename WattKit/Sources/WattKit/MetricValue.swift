@@ -11,7 +11,7 @@ public struct MetricValue: Sendable, Equatable {
     }
 
     /// Aggregates the samples of one interval; `nil` when there are none or any sample is unavailable.
-    public init?(samples: [Double?]) {
+    init?(samples: [Double?]) {
         let values = samples.compactMap { $0 }
         guard let peak = values.max() else {
             return nil

@@ -1,6 +1,7 @@
 import CoreML
 import Testing
-import WattKit
+
+@testable import WattKit
 
 /// Runs the real Vision calls once, on the CPU so the test doesn't depend on the Neural Engine.
 struct VisionImageClassifierTests {

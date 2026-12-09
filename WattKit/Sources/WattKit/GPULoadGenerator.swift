@@ -1,7 +1,7 @@
 import Metal
 
 /// Drives the GPU with a Metal compute kernel of long multiply-add chains.
-public struct GPULoadGenerator: LoadGenerator {
+struct GPULoadGenerator: LoadGenerator {
     private static let kernelName = "wattKitLoad"
     private static let threadCount = 1 << 20
     private static let source = """
@@ -17,11 +17,9 @@ public struct GPULoadGenerator: LoadGenerator {
         }
         """
 
-    public init() {}
-
     /// Returns the number of completed kernel dispatches.
     /// - Throws: ``GPULoadError/metalUnavailable`` when a Metal object cannot be created.
-    public func run(for duration: Duration) throws -> Int {
+    func run(for duration: Duration) throws -> Int {
         let device = try unwrap(MTLCreateSystemDefaultDevice(), or: GPULoadError.metalUnavailable)
         let queue = try unwrap(device.makeCommandQueue(), or: GPULoadError.metalUnavailable)
         let function = try unwrap(try device.makeLibrary(source: Self.source, options: nil).makeFunction(name: Self.kernelName), or: GPULoadError.metalUnavailable)

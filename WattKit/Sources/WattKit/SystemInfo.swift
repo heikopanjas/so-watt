@@ -1,9 +1,9 @@
 import Darwin
 
 /// Facts about the Mac WattKit runs on.
-public enum SystemInfo {
+enum SystemInfo {
     /// The chip name, for example `Apple M3 Max`; empty if the system does not report one.
-    public static func chipName() -> String {
+    static func chipName() -> String {
         let key = "machdep.cpu.brand_string"
         var size = 0
         sysctlbyname(key, nil, &size, nil, 0)

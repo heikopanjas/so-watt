@@ -1,5 +1,5 @@
 /// Failures while setting up or reading an IOReport subscription.
-public enum IOReportError: Error, Equatable {
+enum IOReportError: Error, Equatable {
     /// None of the requested groups has any channels on this Mac.
     case noChannels(groups: [String])
 

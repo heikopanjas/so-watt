@@ -1,7 +1,7 @@
 import Foundation
 
 /// Measures one processor's peak power by running its load generator while sampling its power, in total and per cluster.
-public struct PowerCalibrator: Sendable {
+struct PowerCalibrator: Sendable {
     private let makeIOReportAPI: @Sendable () -> any IOReportAPI
     private let sampler: any ProcessorSampler
     private let makeLoadGenerator: @Sendable () -> any LoadGenerator
@@ -14,7 +14,7 @@ public struct PowerCalibrator: Sendable {
     ///   - makeLoadGenerator: Creates the load for the processor, inside the load task.
     ///   - duration: How long to run the load.
     ///   - sampleInterval: Time between power samples.
-    public init(
+    init(
         makeIOReportAPI: @escaping @Sendable () -> any IOReportAPI,
         sampler: any ProcessorSampler,
         makeLoadGenerator: @escaping @Sendable () -> any LoadGenerator,
@@ -30,7 +30,7 @@ public struct PowerCalibrator: Sendable {
 
     /// Runs the load and returns the highest power seen, in total and for each cluster that reported power.
     /// - Throws: ``CalibrationError/powerUnavailable`` when no positive total power was measured, or the load generator's error.
-    public func measure(at date: Date) async throws -> ProcessorCalibration {
+    func measure(at date: Date) async throws -> ProcessorCalibration {
         let makeLoadGenerator = self.makeLoadGenerator
         let duration = self.duration
         async let completed = makeLoadGenerator().run(for: duration)

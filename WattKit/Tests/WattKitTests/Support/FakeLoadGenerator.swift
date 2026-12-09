@@ -1,4 +1,4 @@
-import WattKit
+@testable import WattKit
 
 /// A load generator that does no work; it either completes one unit or throws.
 struct FakeLoadGenerator: LoadGenerator {

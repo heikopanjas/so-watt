@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct ProcessorCalibrationTests {
     private static func report(power: Double?, clusters: [String: Double?] = [:]) -> ProcessorReport {

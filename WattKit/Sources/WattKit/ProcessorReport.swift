@@ -19,7 +19,7 @@ public struct ProcessorReport: Sendable, Equatable {
 
     /// Aggregates one report interval's readings, without ``powerPercentOfPeak``; see ``relative(to:)``.
     /// A cluster missing from any reading is unavailable for the interval.
-    public init(readings: [ProcessorReading]) {
+    init(readings: [ProcessorReading]) {
         let clusterNames = Set(readings.flatMap(\.clusters.keys))
         let clusters = Dictionary(
             uniqueKeysWithValues: clusterNames.map { name in
@@ -34,7 +34,7 @@ public struct ProcessorReport: Sendable, Equatable {
     }
 
     /// This report with ``powerPercentOfPeak`` set for the processor and its clusters from `calibration`.
-    public func relative(to calibration: ProcessorCalibration?) -> ProcessorReport {
+    func relative(to calibration: ProcessorCalibration?) -> ProcessorReport {
         return self.relative(toPeak: calibration?.peakPowerWatts, clusterPeaks: calibration?.clusterPeakPowerWatts ?? [:])
     }
 

@@ -4,9 +4,9 @@ import Foundation
 /// A subscription to IOReport channels, producing ``ChannelSample`` values.
 ///
 /// Not `Sendable`: create, sample and release it within one task.
-public final class IOReportSubscription {
+final class IOReportSubscription {
     /// An opaque IOReport sample, only useful as input to ``delta(from:to:)``.
-    public struct Snapshot {
+    struct Snapshot {
         fileprivate let dictionary: CFDictionary
     }
 
@@ -20,7 +20,7 @@ public final class IOReportSubscription {
 
     /// Subscribes to every channel in `groups`, or to all channels when `groups` is `nil`. Missing groups are skipped.
     /// - Throws: ``IOReportError/noChannels(groups:)`` when none of the groups exist on this Mac.
-    public init(groups: [String]?, api: any IOReportAPI) throws {
+    init(groups: [String]?, api: any IOReportAPI) throws {
         guard let desired = Self.copyChannels(groups: groups, api: api) else {
             throw IOReportError.noChannels(groups: groups ?? [])
         }
@@ -40,7 +40,7 @@ public final class IOReportSubscription {
     }
 
     /// Takes a sample of all subscribed channels.
-    public func sample() throws -> Snapshot {
+    func sample() throws -> Snapshot {
         guard let dictionary = self.api.createSamples(subscription: self.subscription, channels: self.subscribedChannels) else {
             throw IOReportError.samplingFailed
         }
@@ -49,7 +49,7 @@ public final class IOReportSubscription {
     }
 
     /// Returns each channel's change between two samples.
-    public func delta(from previous: Snapshot, to current: Snapshot) throws -> [ChannelSample] {
+    func delta(from previous: Snapshot, to current: Snapshot) throws -> [ChannelSample] {
         guard let delta = self.api.createSamplesDelta(from: previous.dictionary, to: current.dictionary) else {
             throw IOReportError.samplingFailed
         }
@@ -58,7 +58,7 @@ public final class IOReportSubscription {
     }
 
     /// The names of all IOReport groups on this Mac, sorted; empty when IOReport lists no channels.
-    public static func groupNames(api: any IOReportAPI) -> [String] {
+    static func groupNames(api: any IOReportAPI) -> [String] {
         guard let channels = api.copyAllChannels() else {
             return []
         }

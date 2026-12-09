@@ -25,13 +25,13 @@ public struct ProcessorCalibration: Sendable, Codable, Equatable {
     }
 
     /// An entry recording that calibration could not measure power.
-    public static func unavailable(at date: Date) -> ProcessorCalibration {
+    static func unavailable(at date: Date) -> ProcessorCalibration {
         return ProcessorCalibration(peakPowerWatts: nil, clusterPeakPowerWatts: [:], updatedAt: date)
     }
 
     /// This calibration with every peak raised to what `report` measured, or `nil` when nothing exceeds the stored peaks.
     /// Peaks are only raised, never created: an uncalibrated value stays uncalibrated, because an idle reading is no peak.
-    public func raised(by report: ProcessorReport, at date: Date) -> ProcessorCalibration? {
+    func raised(by report: ProcessorReport, at date: Date) -> ProcessorCalibration? {
         guard let peak = self.peakPowerWatts else {
             return nil
         }

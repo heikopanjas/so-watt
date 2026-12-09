@@ -1,0 +1,62 @@
+import Foundation
+
+/// CPU, GPU and ANE reports, one per second (`WK-1`). Sampling runs while a consumer iterates, so the app iterates for as
+/// long as it runs (`WK-16`); cancelling the iterating task stops it.
+public struct SamplingEngine: AsyncSequence, Sendable {
+    public typealias Element = Report
+
+    private let environment: WattKitEnvironment
+    private let book: CalibrationBook
+
+    public init(environment: WattKitEnvironment, book: CalibrationBook) {
+        self.environment = environment
+        self.book = book
+    }
+
+    public func makeAsyncIterator() -> Iterator {
+        return Iterator(environment: self.environment, book: self.book)
+    }
+
+    /// Owns the IOReport subscription, which is not `Sendable`, so it stays with the one task that iterates.
+    public struct Iterator: AsyncIteratorProtocol {
+        /// Samples per report: four 250 ms samples make one 1 s report (`WK-1`, `WK-9`).
+        private static let samplesPerReport = 4
+
+        private let environment: WattKitEnvironment
+        private let book: CalibrationBook
+        private let samplers: [any ProcessorSampler]
+        private var poller: ChannelPoller?
+
+        init(environment: WattKitEnvironment, book: CalibrationBook) {
+            self.environment = environment
+            self.book = book
+            self.samplers = Processor.allCases.map { $0.makeSampler(aneStrategy: .maximum) }
+        }
+
+        /// Takes the next four samples and returns their report; never `nil`. Missing counters are unavailable values
+        /// (`WK-6`). Throws when IOReport has none of the needed groups, when sampling fails, or when the task is cancelled.
+        public mutating func next() async throws -> Report? {
+            var poller = try self.poller ?? self.makePoller()
+            var readings: [Processor: [ProcessorReading]] = [:]
+            for _ in 0 ..< Self.samplesPerReport {
+                let delta = try await poller.next()
+                for sampler in self.samplers {
+                    readings[sampler.processor, default: []].append(sampler.reading(from: delta.channels, over: delta.interval))
+                }
+            }
+
+            self.poller = poller
+            let measured = readings.mapValues(ProcessorReport.init(readings:))
+            let date = Date()
+            return Report(timestamp: date, processors: await self.book.calibrated(measured, at: date))
+        }
+
+        /// Subscribes on the first report rather than at creation, so a missing IOReport group surfaces as a thrown error.
+        private func makePoller() throws -> ChannelPoller {
+            var seenGroups = Set<String>()
+            let groups = self.samplers.flatMap(\.groups).filter { seenGroups.insert($0).inserted }
+            let subscription = try IOReportSubscription(groups: groups, api: self.environment.makeIOReportAPI())
+            return try ChannelPoller(subscription: subscription, interval: self.environment.sampleInterval)
+        }
+    }
+}

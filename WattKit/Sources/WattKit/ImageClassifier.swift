@@ -2,7 +2,7 @@ import CoreML
 import Vision
 
 /// The Vision calls ``ANELoadGenerator`` uses, so tests can replace Vision with a fake.
-public protocol ImageClassifier {
+protocol ImageClassifier {
     /// The compute devices Vision offers for each stage of the request.
     func computeStageDevices() throws -> [VNComputeStage: [MLComputeDevice]]
 

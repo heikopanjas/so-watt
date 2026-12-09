@@ -12,7 +12,7 @@ public enum Processor: String, Sendable, Codable, CodingKeyRepresentable, CaseIt
     }
 
     /// The sampler for this processor. `aneStrategy` only affects the ANE.
-    public func makeSampler(aneStrategy: ANEUtilizationStrategy) -> any ProcessorSampler {
+    func makeSampler(aneStrategy: ANEUtilizationStrategy) -> any ProcessorSampler {
         switch self {
             case .cpu:
                 return CPUSampler()
@@ -24,7 +24,7 @@ public enum Processor: String, Sendable, Codable, CodingKeyRepresentable, CaseIt
     }
 
     /// The live load generator that drives this processor to its peak power during calibration.
-    public func makeLoadGenerator() -> any LoadGenerator {
+    func makeLoadGenerator() -> any LoadGenerator {
         switch self {
             case .cpu:
                 return CPULoadGenerator(threadCount: ProcessInfo.processInfo.activeProcessorCount)

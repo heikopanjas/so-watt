@@ -2,18 +2,18 @@ import Dispatch
 import Synchronization
 
 /// Drives every CPU core with independent SIMD multiply-add chains.
-public struct CPULoadGenerator: LoadGenerator {
+struct CPULoadGenerator: LoadGenerator {
     private static let blockSize = 10_000
 
     private let threadCount: Int
 
     /// - Parameter threadCount: Threads to run, normally the number of active cores.
-    public init(threadCount: Int) {
+    init(threadCount: Int) {
         self.threadCount = threadCount
     }
 
     /// Returns the number of completed blocks over all threads.
-    public func run(for duration: Duration) throws -> Int {
+    func run(for duration: Duration) throws -> Int {
         let completed = Atomic<Int>(0)
         let deadline = ContinuousClock.now.advanced(by: duration)
         DispatchQueue.concurrentPerform(iterations: self.threadCount) { _ in

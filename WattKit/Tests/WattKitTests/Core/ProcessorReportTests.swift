@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct ProcessorReportTests {
     private static func reading(_ utilization: Double, _ power: Double, clusters: [String: ProcessorReading] = [:]) -> ProcessorReading {

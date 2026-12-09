@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-import WattKit
+
+@testable import WattKit
 
 struct ReportTests {
     private static let cpu = ProcessorReport(utilizationPercent: MetricValue(peak: 23, average: 20), powerWatts: nil, powerPercentOfPeak: nil, clusters: [:])

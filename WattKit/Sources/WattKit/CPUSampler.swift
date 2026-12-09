@@ -4,7 +4,7 @@
 /// Core channels are named after their cluster (`ECPU000`, `PCPU140` on M3 Max) and spend idle time in `DOWN` or `IDLE`.
 /// Cluster energy channels are `EACC_CPU`, `PACC0_CPU`, `PACC1_CPU`; clusters of the same kind are combined, so the
 /// result has one `E` and one `P` cluster. `CPU Energy` is the total.
-public struct CPUSampler: ProcessorSampler {
+struct CPUSampler: ProcessorSampler {
     private static let statsGroup = "CPU Stats"
     private static let coreSubgroup = "CPU Core Performance States"
     private static let idleStates: Set<String> = ["DOWN", "IDLE", "OFF"]
@@ -20,17 +20,17 @@ public struct CPUSampler: ProcessorSampler {
         return /^([A-Z]+)ACC\d*_CPU$/
     }
 
-    public var processor: Processor {
+    var processor: Processor {
         return .cpu
     }
 
-    public var groups: [String] {
+    var groups: [String] {
         return [Self.statsGroup, Self.energyGroup]
     }
 
-    public init() {}
+    init() {}
 
-    public func reading(from delta: [ChannelSample], over interval: Duration) -> ProcessorReading {
+    func reading(from delta: [ChannelSample], over interval: Duration) -> ProcessorReading {
         let channels = ChannelMath.unique(delta)
         let coreBusy = channels.filter { $0.group == Self.statsGroup && $0.subgroup == Self.coreSubgroup }.compactMap(Self.coreBusyPercent(of:))
         let energy = channels.filter { $0.group == Self.energyGroup }
