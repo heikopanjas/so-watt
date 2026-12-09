@@ -4,6 +4,25 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.4.0 app, WattKit v0.3.1, ane under combined sysq load)
+
+- the owner's live check of the graphs passed, except that the ANE graph stays at 0 under `sysq load --cpu --gpu --ane`
+- cause is in sysq: its combined load never reaches the ANE (sysq itself reads 0 % then); with `sysq load --ane` alone, sysq and the WattKit engine both read about 73 % and 2.2 W
+- the loads are blocking calls in Swift's shared task pool, and the CPU load occupies every core, so the ANE load gets no time to submit its Vision requests
+- So, watt? is not affected: calibration loads one processor at a time
+- check the ANE with `--ane` alone; a fix belongs in sysq
+
+### 2026-12-10 (v0.4.0 app, WattKit v0.3.1, phase 6 graphs)
+
+- added the graphs: one row per processor with a load and a power graph (Swift Charts), 60 s of history, current value and power scale in the caption
+- missing values split a line into segments (`ChartData`), so gaps stay gaps; a lone value is a dot; missing current values read "–"
+- power scale: calibrated peak, or before calibration the highest power seen since launch, at least 1 W (`PowerScale`); the model refreshes it from the `CalibrationBook` with each report
+- series colours: blue (total), orange (E), aqua (P), the dark steps of the dataviz reference palette, validated on black
+- the graphs exist only while the panel is open
+- gear button moved to phase 7; no hover tooltips on the graphs (glance view, current values shown)
+- 36 app tests pass; layout checked in an offscreen render; live check with `sysq load` open
+- version bump: app 0.3.0 to 0.4.0 (MINOR - the graphs)
+
 ### 2026-12-10 (v0.3.0 app, WattKit v0.3.1, phase 5 notch panel)
 
 - added the notch panel: `NotchPanel` (borderless, non-activating, above the menu bar on every Space), `NotchPanelView` (black `UnevenRoundedRectangle` growing out of the notch; fades instead with Reduce Motion), `PanelController`

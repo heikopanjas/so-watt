@@ -16,13 +16,19 @@ final class AppModel {
     private(set) var history = History()
     private(set) var calibrationStatus = CalibrationStatus()
 
+    /// The top of each processor's power graph, in W (`UI-8`, `UI-17`).
+    private(set) var powerScales: [Processor: Double] = [:]
+
     private let engine: SamplingEngine
     private let coordinator: CalibrationCoordinator
+    private let book: CalibrationBook
+    private var highestPower: [Processor: Double] = [:]
 
     init(environment: WattKitEnvironment) {
         let book = CalibrationBook(environment: environment)
         self.engine = SamplingEngine(environment: environment, book: book)
         self.coordinator = CalibrationCoordinator(environment: environment, book: book)
+        self.book = book
     }
 
     /// Starts sampling and follows calibration progress. Call once, at launch.
@@ -54,6 +60,7 @@ final class AppModel {
             do {
                 for try await report in self.engine {
                     self.history.append(report)
+                    await self.updatePowerScales(with: report)
                 }
             }
             catch is CancellationError {
@@ -64,6 +71,15 @@ final class AppModel {
                 Self.logger.error("Sampling failed, restarting: \(String(describing: error), privacy: .public)")
                 try? await Task.sleep(for: Self.restartDelay)
             }
+        }
+    }
+
+    private func updatePowerScales(with report: Report) async -> Void {
+        for (processor, processorReport) in report.processors {
+            let highest = max(self.highestPower[processor] ?? 0, processorReport.powerWatts?.peak ?? 0)
+            self.highestPower[processor] = highest
+            let peak = await self.book.calibration(of: processor)?.peakPowerWatts
+            self.powerScales[processor] = PowerScale.watts(calibratedPeak: peak, highestSeen: highest)
         }
     }
 

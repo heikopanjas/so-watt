@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The black panel that grows downward out of the notch, keeping its shape and rounded lower corners (`UI-6`). With
-/// Reduce Motion it fades in at full size instead of growing.
+/// Reduce Motion it fades in at full size instead of growing. The graphs exist only while it is open, so nothing is
+/// computed or drawn while it is closed (`UI-2`).
 struct NotchPanelView: View {
     /// How long opening and closing take; the controller hides the window after closing.
     static let animationDuration = 0.35
@@ -10,16 +11,30 @@ struct NotchPanelView: View {
     private static let expandedCornerRadius: CGFloat = 24
 
     let presentation: PanelPresentation
+    let model: AppModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        return UnevenRoundedRectangle(bottomLeadingRadius: self.cornerRadius, bottomTrailingRadius: self.cornerRadius, style: .continuous)
+        return self.shape
             .fill(.black)
+            .overlay(alignment: .top) {
+                if self.presentation.isExpanded == true {
+                    // Laid out at full size from the start, so the content does not reflow while the panel grows.
+                    PanelContentView(model: self.model, topInset: self.presentation.notchSize.height)
+                        .frame(width: PanelGeometry.expandedSize.width, height: PanelGeometry.expandedSize.height)
+                        .transition(.opacity)
+                }
+            }
+            .clipShape(self.shape)
             .frame(width: self.size.width, height: self.size.height)
             .opacity(self.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(self.animation, value: self.presentation.isExpanded)
+    }
+
+    private var shape: UnevenRoundedRectangle {
+        return UnevenRoundedRectangle(bottomLeadingRadius: self.cornerRadius, bottomTrailingRadius: self.cornerRadius, style: .continuous)
     }
 
     private var showsExpanded: Bool {

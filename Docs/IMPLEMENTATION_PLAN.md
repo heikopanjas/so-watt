@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–5 done; Phase 6 next · Last updated 2026-12-09
+**Status:** Phases 0–6 done; Phase 7 next · Last updated 2026-12-09
 
 ---
 
@@ -221,16 +221,18 @@ The app used about 25 % of one core while idle (Release build, M3 Max), and so d
 
 Load the `swiftui-pro` and `dataviz` skills first.
 
-- [ ] Panel layout: three graph pairs (CPU, GPU, ANE), load left and power right (`UI-7`), plus the gear button (`UI-13`)
-- [ ] `LoadChart` (Swift Charts): 0–100 % fixed scale, 60 s of history (`UI-7a`)
-- [ ] `PowerChart` (Swift Charts): fixed 0 … calibrated peak (W) scale, labelled in W (`UI-8`); before calibration, a scale that grows with the highest value seen (`UI-17`)
-- [ ] CPU charts draw three lines: total, E, P; CPU power lines all use the CPU total's peak scale (`UI-10`). Legend or direct labels for E and P
-- [ ] Unavailable values: split each series at `nil` into separate segments so gaps are visible and never drawn as 0 (`UI-9`); unit test the segmentation (T-6)
-- [ ] Current value shown next to each graph (last report's peak), `–` when unavailable
-- [ ] Colours readable on the black panel; check with Increase Contrast and the colour-blind filters
-- [ ] Charts update once per second without re-creating the views
+- [x] Panel layout: three graph pairs (CPU, GPU, ANE), load left and power right (`UI-7`), below a strip as tall as the notch. The gear button (`UI-13`) moves to Phase 7, where it has something to open
+- [x] Load graph (Swift Charts, `MetricChart`): 0–100 % fixed scale, 60 s of history (`UI-7a`)
+- [x] Power graph (same `MetricChart`): fixed 0 … calibrated peak (W) scale, labelled in W as "of 45 W" next to the current value (`UI-8`); before calibration, the highest value seen since launch, at least 1 W (`UI-17`, `PowerScale`)
+- [x] CPU charts draw three lines: total, E, P; CPU power lines all use the CPU total's peak scale (`UI-10`). A legend next to the CPU label names them
+- [x] Unavailable values: split each series at `nil` into separate segments so gaps are visible and never drawn as 0 (`UI-9`); a lone value between gaps is a dot; unit tested (`ChartDataTests`)
+- [x] Current value shown next to each graph (last report's peak), `–` when unavailable, formatted for the user's locale
+- [x] Colours readable on the black panel: blue, orange and aqua dark steps from the dataviz reference palette, validated on #000000 (colour-blind ΔE ≥ 12.8, contrast ≥ 3:1). A by-eye check with Increase Contrast and the colour filters is part of Phase 9
+- [x] Charts update once per second without re-creating the views (stable identities); they exist only while the panel is open
+- Not done on purpose: hover tooltips on the graphs. The current values are shown, and the panel is a glance view; revisit if wanted
+- [x] App version 0.4.0 (MINOR: the graphs)
 
-**Done when:** with `sysq load` running (`QA-5`), each graph follows the load; a processor without counters shows gaps, not zeros.
+**Done when:** with `sysq load` running (`QA-5`), each graph follows the load; a processor without counters shows gaps, not zeros. Gaps, lone values and "–" checked in an offscreen render of synthetic data. The owner checked the live graphs with `sysq load` on 2026-12-10. Under `sysq load --cpu --gpu --ane` the ANE graph stays at 0 because sysq's combined load never reaches the ANE (sysq itself reads 0 % then); with `sysq load --ane` alone, sysq and the engine both read about 73 % and 2.2 W. Check the ANE with `--ane` alone, not together with `--cpu`.
 **Commit:** `feat(app): add load and power charts`
 
 ---
@@ -265,7 +267,7 @@ Load the `swiftui-pro` and `dataviz` skills first.
 
 ## Phase 9 — Verification and release readiness
 
-- [ ] Manual check of every `UI-*` requirement on the built-in display and an external display, with `sysq load --cpu`, `--gpu`, `--ane` and all three together (`QA-5`)
+- [ ] Manual check of every `UI-*` requirement on the built-in display and an external display, with `sysq load --cpu`, `--gpu` and `--ane` (`QA-5`). Run `--ane` without `--cpu`: sysq's combined load does not reach the ANE (found in Phase 6)
 - [ ] Idle cost: measure the app's CPU use with the panel closed over several minutes and record the number in `UPDATES.md` (continuous sampling, `WK-16`)
 - [ ] Memory stays flat over an hour (history is bounded, `UI-7a`)
 - [ ] Sleep and wake, display connect and disconnect, and Space or full-screen changes don't break sampling, the hotkey or the panel position

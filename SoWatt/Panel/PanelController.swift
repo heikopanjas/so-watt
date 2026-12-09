@@ -16,11 +16,11 @@ final class PanelController {
     private var timerDeadline: ContinuousClock.Instant?
     private var monitors: [Any] = []
 
-    init(notchLocator: NotchLocator) {
+    init(model: AppModel, notchLocator: NotchLocator) {
         let presentation = PanelPresentation()
         self.notchLocator = notchLocator
         self.presentation = presentation
-        let hostingView = NSHostingView(rootView: NotchPanelView(presentation: presentation))
+        let hostingView = NSHostingView(rootView: NotchPanelView(presentation: presentation, model: model))
         hostingView.sizingOptions = []
         self.panel = NotchPanel(contentView: hostingView)
     }
