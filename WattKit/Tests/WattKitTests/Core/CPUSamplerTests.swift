@@ -48,4 +48,32 @@ struct CPUSamplerTests {
         #expect(self.sampler.processor == .cpu)
         #expect(self.sampler.groups == ["CPU Stats", "Energy Model"])
     }
+
+    @Test(arguments: [
+        ("CPU Stats", "CPU Core Performance States", "PCPU000", true),
+        ("CPU Stats", "CPU Complex Voltage State Time", "PCPU", false),
+        ("Energy Model", "", "CPU Energy", true),
+        ("Energy Model", "", "PACC0_CPU", true),
+        ("Energy Model", "", "EACC_CPU0", false),
+        ("Energy Model", "", "PACC12_CPU", true),
+        ("Energy Model", "", "ACC_CPU", false),
+        ("Energy Model", "", "pACC_CPU", false),
+        ("Energy Model", "", "EXYZ_CPU", false),
+        ("PMP0", "", "CPU Energy", false)
+    ])
+    func readsOnlyCoreStatesAndCPUEnergy(group: String, subgroup: String, name: String, reads: Bool) {
+        #expect(self.sampler.reads(group: group, subgroup: subgroup, name: name) == reads)
+    }
+
+    @Test(arguments: ["SoC", "CPU0", "eCPU0", "E1CPU0"])
+    func coreWithoutClusterNameIsIgnored(name: String) {
+        let channel = ChannelSample(
+            group: "CPU Stats", subgroup: "CPU Core Performance States", name: name, unit: "",
+            value: .states([StateResidency(name: "IDLE", residency: 1), StateResidency(name: "V0", residency: 1)]))
+
+        let reading = self.sampler.reading(from: [channel], over: .seconds(1))
+
+        #expect(reading.utilizationPercent == nil)
+        #expect(reading.clusters.isEmpty)
+    }
 }

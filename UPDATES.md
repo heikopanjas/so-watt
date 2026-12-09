@@ -4,6 +4,25 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.2.0 app, WattKit v0.3.1, sampling cost, 23:30)
+
+- subscriptions now include only the channels the samplers read (34 instead of about 920 per sample); each sampler declares them with `reads(group:subgroup:name:)`
+- the CPU sampler matches cluster names with string checks instead of regexes, which were compiled again on every sample
+- idle cost of the Release app on M3 Max: about 25 % of one core before, about 4 % after (0.9 % user, 3.2 % system); values verified against sysq under GPU load
+- the remaining system time is IOReport's kernel-side sampling, mostly the ANE's PMP channels (2.8 %); reducing it would need a lower sampling rate, which WK-16 rules out
+- rationale: an always-on monitor that costs a quarter of a core defeats its purpose; sysq has the same cost and could take the same change
+- version bump: WattKit 0.3.0 to 0.3.1 (PATCH - performance, same public API)
+
+### 2026-12-09 (v0.2.0 app, WattKit v0.3.0, phase 4 app shell and notch geometry, 23:00)
+
+- added `AppDelegate`, `AppModel` (history, calibration status, sampling restart after errors, model-owned calibration tasks) and `CalibrationStatus`
+- added `Notch`, `NotchGeometry` (real notch from the top safe area and the areas beside it; virtual 200 pt notch at the top centre, menu bar height) and `NotchLocator` (follows display changes, logs each notch)
+- app sources split into `SoWatt/App`, `SoWatt/Model`, `SoWatt/Notch`; 10 app logic tests in `SoWattTests`
+- verified on the built-in 16" display: real notch 220 x 38 pt, centred; no window, no Dock icon
+- found: sampling costs about 25 % of one core (Release, M3 Max), the same as sysq, because each sample reads about 920 IOReport channels of which a few dozen are used; recorded as plan item 4.3, owner decision pending
+- note: read app logs with `/usr/bin/log`; in zsh, `log` is a builtin
+- version bump: app 0.1.0 to 0.2.0 (MINOR - sampling, calibration state and notch detection); WattKit unchanged
+
 ### 2026-12-09 (v0.1.0 app, WattKit v0.3.0, phase 3 engine and calibration, 22:00)
 
 - added `WattKitEnvironment`, `SamplingEngine`, `History`, `CalibrationBook`, `CalibrationCoordinator` and `CalibrationProgress`

@@ -55,7 +55,10 @@ public struct SamplingEngine: AsyncSequence, Sendable {
         private func makePoller() throws -> ChannelPoller {
             var seenGroups = Set<String>()
             let groups = self.samplers.flatMap(\.groups).filter { seenGroups.insert($0).inserted }
-            let subscription = try IOReportSubscription(groups: groups, api: self.environment.makeIOReportAPI())
+            let samplers = self.samplers
+            let subscription = try IOReportSubscription(groups: groups, api: self.environment.makeIOReportAPI()) { group, subgroup, name in
+                return samplers.contains { $0.reads(group: group, subgroup: subgroup, name: name) }
+            }
             return try ChannelPoller(subscription: subscription, interval: self.environment.sampleInterval)
         }
     }

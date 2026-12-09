@@ -103,4 +103,23 @@ struct IOReportSubscriptionTests {
         let subscription = try IOReportSubscription(groups: groups, api: api)
         return try subscription.delta(from: try subscription.sample(), to: try subscription.sample())
     }
+
+    @Test func subscribesOnlyToIncludedChannels() throws {
+        let subscription = try IOReportSubscription(groups: ["Energy Model", "PMP0"], api: FakeIOReport.underLoad()) { group, _, name in
+            return group == "Energy Model" && name.hasSuffix("_CPU")
+        }
+
+        let delta = try subscription.delta(from: try subscription.sample(), to: try subscription.sample())
+
+        #expect(delta.map(\.name) == ["EACC_CPU", "PACC0_CPU", "PACC1_CPU"])
+    }
+
+    @Test(arguments: [["PMP0"], nil])
+    func nothingIncludedThrows(groups: [String]?) {
+        #expect(throws: IOReportError.noChannels(groups: groups ?? [])) {
+            try IOReportSubscription(groups: groups, api: FakeIOReport.underLoad()) { _, _, _ in
+                return false
+            }
+        }
+    }
 }

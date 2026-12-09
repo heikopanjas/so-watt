@@ -18,13 +18,25 @@ final class IOReportSubscription {
     private let subscription: AnyObject
     private let subscribedChannels: CFMutableDictionary
 
-    /// Subscribes to every channel in `groups`, or to all channels when `groups` is `nil`. Missing groups are skipped.
-    /// - Throws: ``IOReportError/noChannels(groups:)`` when none of the groups exist on this Mac.
-    init(groups: [String]?, api: any IOReportAPI) throws {
+    /// Subscribes to the channels in `groups` (all groups when `nil`) that `includes` accepts. Missing groups are skipped.
+    ///
+    /// Sampling cost grows with every subscribed channel, and a sampler uses a few dozen of the hundreds of channels in
+    /// its groups, so the others are left out.
+    /// - Throws: ``IOReportError/noChannels(groups:)`` when none of the groups exist on this Mac or `includes` accepts none
+    ///   of their channels.
+    init(groups: [String]?, api: any IOReportAPI, including includes: (_ group: String, _ subgroup: String, _ name: String) -> Bool) throws {
         guard let desired = Self.copyChannels(groups: groups, api: api) else {
             throw IOReportError.noChannels(groups: groups ?? [])
         }
 
+        let selected = Self.channels(in: desired).filter { channel in
+            return includes(api.group(of: channel) ?? "", api.subgroup(of: channel) ?? "", api.name(of: channel) ?? "")
+        }
+        guard selected.isEmpty == false else {
+            throw IOReportError.noChannels(groups: groups ?? [])
+        }
+
+        (desired as NSMutableDictionary)[Self.channelsKey] = selected.map { $0 as NSDictionary }
         var subscribed: CFMutableDictionary?
         guard let subscription = api.createSubscription(to: desired, subscribedChannels: &subscribed) else {
             throw IOReportError.subscriptionFailed

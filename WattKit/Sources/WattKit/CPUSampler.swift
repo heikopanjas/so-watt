@@ -11,14 +11,9 @@ struct CPUSampler: ProcessorSampler {
     private static let energyGroup = "Energy Model"
     private static let totalEnergyChannel = "CPU Energy"
 
-    // Computed, because Regex is not Sendable and so cannot be a stored static.
-    private static var coreClusterPattern: Regex<(Substring, Substring)> {
-        return /^([A-Z]+)CPU/
-    }
-
-    private static var clusterEnergyPattern: Regex<(Substring, Substring)> {
-        return /^([A-Z]+)ACC\d*_CPU$/
-    }
+    private static let coreMarker = "CPU"
+    private static let clusterEnergyMarker = "ACC"
+    private static let clusterEnergySuffix = "_CPU"
 
     var processor: Processor {
         return .cpu
@@ -30,10 +25,15 @@ struct CPUSampler: ProcessorSampler {
 
     init() {}
 
+    /// The per-core performance states, the total CPU energy and the per-cluster energy channels.
+    func reads(group: String, subgroup: String, name: String) -> Bool {
+        return Self.isCoreChannel(group: group, subgroup: subgroup) || Self.isEnergyChannel(group: group, name: name)
+    }
+
     func reading(from delta: [ChannelSample], over interval: Duration) -> ProcessorReading {
         let channels = ChannelMath.unique(delta)
-        let coreBusy = channels.filter { $0.group == Self.statsGroup && $0.subgroup == Self.coreSubgroup }.compactMap(Self.coreBusyPercent(of:))
-        let energy = channels.filter { $0.group == Self.energyGroup }
+        let coreBusy = channels.filter { Self.isCoreChannel(group: $0.group, subgroup: $0.subgroup) }.compactMap(Self.coreBusyPercent(of:))
+        let energy = channels.filter { Self.isEnergyChannel(group: $0.group, name: $0.name) }
         let clusterEnergy = Dictionary(grouping: energy.compactMap(Self.clusterEnergy(of:)), by: \.cluster).mapValues { $0.map(\.channel) }
         let clusterBusy = Dictionary(grouping: coreBusy, by: \.cluster).mapValues { $0.map(\.percent) }
 
@@ -49,8 +49,16 @@ struct CPUSampler: ProcessorSampler {
         return ProcessorReading(utilizationPercent: ChannelMath.mean(coreBusy.map(\.percent)), powerWatts: ChannelMath.watts(total, over: interval), clusters: clusters)
     }
 
+    private static func isCoreChannel(group: String, subgroup: String) -> Bool {
+        return group == Self.statsGroup && subgroup == Self.coreSubgroup
+    }
+
+    private static func isEnergyChannel(group: String, name: String) -> Bool {
+        return group == Self.energyGroup && (name == Self.totalEnergyChannel || Self.energyCluster(of: name) != nil)
+    }
+
     private static func coreBusyPercent(of channel: ChannelSample) -> (cluster: String, percent: Double)? {
-        guard let match = channel.name.firstMatch(of: Self.coreClusterPattern) else {
+        guard let cluster = Self.coreCluster(of: channel.name) else {
             return nil
         }
 
@@ -58,14 +66,57 @@ struct CPUSampler: ProcessorSampler {
             return nil
         }
 
-        return (String(match.1), percent)
+        return (cluster, percent)
     }
 
     private static func clusterEnergy(of channel: ChannelSample) -> (cluster: String, channel: ChannelSample)? {
-        guard let match = channel.name.wholeMatch(of: Self.clusterEnergyPattern) else {
+        guard let cluster = Self.energyCluster(of: channel.name) else {
             return nil
         }
 
-        return (String(match.1), channel)
+        return (cluster, channel)
+    }
+
+    // Plain string checks rather than Regex: a Regex cannot be a stored static (it is not Sendable), and building one on
+    // every sample was most of the sampler's CPU time.
+
+    /// The cluster of a core channel: the capital letters before `CPU`, so `ECPU000` belongs to `E`.
+    private static func coreCluster(of name: String) -> String? {
+        guard let marker = name.range(of: Self.coreMarker) else {
+            return nil
+        }
+
+        return Self.clusterName(name[..<marker.lowerBound])
+    }
+
+    /// The cluster of a cluster energy channel: capital letters, `ACC`, optional digits, `_CPU`, so `PACC0_CPU` belongs to `P`.
+    private static func energyCluster(of name: String) -> String? {
+        guard name.hasSuffix(Self.clusterEnergySuffix) == true else {
+            return nil
+        }
+
+        var kind = name.dropLast(Self.clusterEnergySuffix.count)
+        while kind.last?.isNumber == true {
+            kind = kind.dropLast()
+        }
+
+        guard kind.hasSuffix(Self.clusterEnergyMarker) == true else {
+            return nil
+        }
+
+        return Self.clusterName(kind.dropLast(Self.clusterEnergyMarker.count))
+    }
+
+    /// `letters` as a cluster name when it is one or more capital ASCII letters.
+    private static func clusterName(_ letters: Substring) -> String? {
+        guard letters.isEmpty == false else {
+            return nil
+        }
+
+        guard letters.allSatisfy({ $0.isASCII && $0.isUppercase }) == true else {
+            return nil
+        }
+
+        return String(letters)
     }
 }

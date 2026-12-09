@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–3 done; Phase 4 next · Last updated 2026-12-09
+**Status:** Phases 0–4 done; Phase 5 next · Last updated 2026-12-09
 
 ---
 
@@ -157,19 +157,28 @@ sysq's sampling loop and first-run calibration live in the CLI (`../sysq/Sources
 
 ### 4.1 App lifecycle (`UI-1`, `UI-2`)
 
-- [ ] SwiftUI `App` with an `NSApplicationDelegateAdaptor`; no `WindowGroup`, so no window opens at launch
-- [ ] `AppModel` (`@MainActor @Observable`): owns the engine, the history and the calibration state; starts sampling at launch (`WK-16`)
-- [ ] The model restarts sampling after an error other than cancellation (for example a transient `samplingFailed`), after a short delay, so one failed IOReport sample does not stop sampling for the session (`WK-16`; review finding)
-- [ ] The model is the only consumer of `CalibrationCoordinator.progress` (an `AsyncStream` allows one iterator) and exposes the calibration state to the panel and the settings window
-- [ ] Calibration runs in a task owned by the model, never in a view's `.task`, so closing the panel does not cancel it (`UI-16a`)
-- [ ] Verify nothing is drawn while idle: no visible window, no Dock icon, no menu bar item
+- [x] SwiftUI `App` with an `NSApplicationDelegateAdaptor`; no `WindowGroup`, so no window opens at launch (`SoWatt/App/`)
+- [x] `AppModel` (`@MainActor @Observable`): owns the engine, the history and the calibration state (`CalibrationStatus`); starts sampling at launch (`WK-16`)
+- [x] The model restarts sampling after an error other than cancellation (for example a transient `samplingFailed`), after a short delay, so one failed IOReport sample does not stop sampling for the session (`WK-16`; review finding)
+- [x] The model is the only consumer of `CalibrationCoordinator.progress` (an `AsyncStream` allows one iterator) and exposes the calibration state to the panel and the settings window
+- [x] Calibration runs in a task owned by the model, never in a view's `.task`, so closing the panel does not cancel it (`UI-16a`): `AppModel.calibrateMissing()` and `calibrateAll()`, called from Phases 7 and 8
+- [x] Verify nothing is drawn while idle: no visible window, no Dock icon, no menu bar item (0 on-screen windows, runs as `UIElement`)
 
 ### 4.2 Notch geometry (`UI-4`, `UI-6`, `UI-6a`)
 
-- [ ] `NotchGeometry`: per `NSScreen`, the notch rectangle from `safeAreaInsets.top` and `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`; for displays without a notch, a virtual notch at the top centre, 200 pt wide and as tall as that display's menu bar (D-5)
-- [ ] React to display changes (`NSApplication.didChangeScreenParametersNotification`): displays added, removed, rearranged, resolution changed
+- [x] `NotchGeometry`: per `NSScreen`, the notch rectangle from `safeAreaInsets.top` and `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`; for displays without a notch, a virtual notch at the top centre, 200 pt wide and as tall as that display's menu bar (D-5)
+- [x] React to display changes (`NSApplication.didChangeScreenParametersNotification`): displays added, removed, rearranged, resolution changed (`NotchLocator`; not yet exercised on real hardware, see Phase 9)
 
-**Done when:** the app runs invisibly and logs correct notch rectangles for the built-in and an external display.
+**Done when** (verified 2026-12-09 for the built-in display): the app runs invisibly and logs correct notch rectangles (built-in 16" display at 1800 × 1169 pt: real notch at x 790, 220 × 38 pt, centred). No external display was connected; the virtual notch is covered by `NotchGeometryTests` and gets checked on real hardware in Phase 9. Read the log with `/usr/bin/log show --last 1m --predicate 'subsystem == "com.panjas.SoWatt"'` (zsh has a `log` builtin).
+
+### 4.3 Sampling cost (found in Phase 4)
+
+The app used about 25 % of one core while idle (Release build, M3 Max), and so does sysq: CPU sampler 18 %, ANE 11 %, GPU 6 %. Each 250 ms sample read about 920 IOReport channels (CPU Stats 105, GPU Stats 184, Energy Model 285, PMP0 344), of which the samplers use 34. The owner chose to fix it before the UI phases.
+
+- [x] Subscribe only to the channels the samplers use, and decode only those: each sampler declares them with `reads(group:subgroup:name:)`, built from the same checks as its `reading`; `IOReportSubscription` drops the others before subscribing. Verified against sysq under GPU load: same values
+- [x] Replace the CPU sampler's two regexes with string checks: the regex literals were compiled again on every sample (a `Regex` cannot be a stored static under Swift 6), which was most of the remaining user time
+- [x] Measure the idle cost (Release build, 30 s): about 4 % of one core, 0.9 % user and 3.2 % system. The system time is IOReport's own sampling in the kernel, mostly the ANE's PMP channels (2.8 % alone); only a lower sampling rate would reduce it, which `WK-16` rules out for now
+- [x] Bump `wattKitVersion` to 0.3.1 (PATCH: faster, same public API)
 **Commit:** `feat(app): add app shell and notch geometry`
 
 ---
@@ -241,7 +250,7 @@ Load the `swiftui-pro` and `dataviz` skills first.
 
 ## Phase 8 — First launch
 
-- [ ] At launch, if any processor has no calibration entry for this chip, start `calibrateMissing()` (`UI-16`)
+- [ ] At launch, if any processor has no calibration entry for this chip, start `calibrateMissing()` (`UI-16`). Not when the app runs as the host of `SoWattTests`, or every test run would load CPU, GPU and ANE for 30 s
 - [ ] The panel opens on its own and shows progress per processor (about 10 s each) and that fans may spin up
 - [ ] The panel stays open until calibration finishes; Esc and the hotkey close it, calibration continues in the background, and the panel shows the current progress when reopened (D-4, `UI-16a`)
 - [ ] Power graphs show W without a % scale until their processor is calibrated (`UI-17`)

@@ -8,7 +8,7 @@ import Testing
 struct HardwareTests {
     private static func reading(_ processor: Processor) async throws -> ProcessorReading {
         let sampler = processor.makeSampler(aneStrategy: .maximum)
-        let subscription = try IOReportSubscription(groups: sampler.groups, api: LiveIOReport())
+        let subscription = try IOReportSubscription(groups: sampler.groups, api: LiveIOReport(), including: sampler.reads(group:subgroup:name:))
         var poller = try ChannelPoller(subscription: subscription, interval: .milliseconds(100))
         let delta = try await poller.next()
         return sampler.reading(from: delta.channels, over: delta.interval)

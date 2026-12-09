@@ -107,4 +107,15 @@ extension ANESamplerTests {
     @Test func groupsIncludeResidencyAndEnergy() {
         #expect(ANESampler(strategy: .maximum).groups == ["PMP", "PMP0", "PMP1", "Energy Model"])
     }
+
+    @Test(arguments: [
+        ("PMP0", "FAB Floor", "ANE-FAST-AF-BW", true),
+        ("PMP", "", "ANE", true),
+        ("Energy Model", "", "ANE0", true),
+        ("PMP0", "FAB Floor", "GFX-AF-BW", false),
+        ("GPU Stats", "", "ANE0", false)
+    ])
+    func readsOnlyANEChannels(group: String, subgroup: String, name: String, reads: Bool) {
+        #expect(ANESampler(strategy: .maximum).reads(group: group, subgroup: subgroup, name: name) == reads)
+    }
 }

@@ -18,14 +18,27 @@ struct GPUSampler: ProcessorSampler {
 
     init() {}
 
+    /// The `GPUPH` performance states and the GPU energy channel.
+    func reads(group: String, subgroup: String, name: String) -> Bool {
+        return Self.isPerformanceChannel(group: group, subgroup: subgroup, name: name) || Self.isEnergyChannel(group: group, name: name)
+    }
+
     func reading(from delta: [ChannelSample], over interval: Duration) -> ProcessorReading {
         let channels = ChannelMath.unique(delta)
-        let performance = channels.filter { $0.group == Self.statsGroup && $0.subgroup == Self.performanceSubgroup && $0.name == Self.performanceChannel }
+        let performance = channels.filter { Self.isPerformanceChannel(group: $0.group, subgroup: $0.subgroup, name: $0.name) }
         let utilization = ChannelMath.mean(
             performance.compactMap { channel in
                 return ChannelMath.busyPercent(of: channel) { index, _ in index == 0 }
             })
-        let energy = channels.filter { $0.group == Self.energyGroup && $0.name == Self.energyChannel }
+        let energy = channels.filter { Self.isEnergyChannel(group: $0.group, name: $0.name) }
         return ProcessorReading(utilizationPercent: utilization, powerWatts: ChannelMath.watts(energy, over: interval), clusters: [:])
+    }
+
+    private static func isPerformanceChannel(group: String, subgroup: String, name: String) -> Bool {
+        return group == Self.statsGroup && subgroup == Self.performanceSubgroup && name == Self.performanceChannel
+    }
+
+    private static func isEnergyChannel(group: String, name: String) -> Bool {
+        return group == Self.energyGroup && name == Self.energyChannel
     }
 }

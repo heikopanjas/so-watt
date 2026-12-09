@@ -126,6 +126,7 @@ When initializing a session or analyzing the workspace, refer to instruction fil
   - `SamplingEngine` is an `AsyncSequence` of one `Report` per second. Its iterator owns the non-Sendable IOReport subscription, so sampling runs exactly while the app iterates; no producer task, no buffer
   - `CalibrationBook` (actor) is the single owner of this chip's calibration: the engine raises peaks through it, the `CalibrationCoordinator` (actor) stores new measurements through it
   - `History` is the 60-report ring buffer the app keeps
+  - Sampling cost: each sampler declares the channels it uses with `reads(group:subgroup:name:)`, and only those are subscribed. A new channel in `reading` must also be accepted by `reads`. No `Regex` in code that runs per sample: it cannot be a stored static under Swift 6 and gets compiled again on every use. Check the idle cost of a Release build after sampling changes (about 4 % of one core on M3 Max)
   - Public API: only what the app uses (data model, engine, history, book, coordinator, `WattKitEnvironment.live`, `wattKitVersion`). Everything else stays internal; tests use `@testable import WattKit`
 - **Unavailable is not zero.** A missing counter produces an unavailable value. The UI must handle it without crashing and without drawing a false zero.
 - **IOReport only.** Read every value from IOReport. Never use `powermetrics`.

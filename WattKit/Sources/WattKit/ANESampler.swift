@@ -23,6 +23,15 @@ struct ANESampler: ProcessorSampler {
         self.strategy = strategy
     }
 
+    /// The ANE channels in the residency groups and the Energy Model.
+    func reads(group: String, subgroup: String, name: String) -> Bool {
+        guard name.hasPrefix(Self.channelPrefix) == true else {
+            return false
+        }
+
+        return Self.residencyGroups.contains(group) || group == Self.energyGroup
+    }
+
     func reading(from delta: [ChannelSample], over interval: Duration) -> ProcessorReading {
         let channels = ChannelMath.unique(delta).filter { $0.name.hasPrefix(Self.channelPrefix) }
         let energy = channels.filter { $0.group == Self.energyGroup }

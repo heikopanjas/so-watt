@@ -35,7 +35,8 @@ struct PowerCalibrator: Sendable {
         let duration = self.duration
         async let completed = makeLoadGenerator().run(for: duration)
 
-        var poller = try ChannelPoller(subscription: IOReportSubscription(groups: self.sampler.groups, api: self.makeIOReportAPI()), interval: self.sampleInterval)
+        let subscription = try IOReportSubscription(groups: self.sampler.groups, api: self.makeIOReportAPI(), including: self.sampler.reads(group:subgroup:name:))
+        var poller = try ChannelPoller(subscription: subscription, interval: self.sampleInterval)
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: duration)
         var peak = 0.0
