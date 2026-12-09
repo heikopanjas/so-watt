@@ -128,6 +128,14 @@ When initializing a session or analyzing the workspace, refer to instruction fil
 - **Dependencies.** Keep third-party dependencies to a minimum; prefer system frameworks.
 - **No default argument values** in `WattKit` sources: llvm-cov counts each as a separate function, which breaks the coverage gate when the default is unused (as in sysq).
 - **Formatting:** run `swift-format` with the repository's `.swift-format` before proposing a commit.
+- **Build and test commands:**
+  - **All build output goes to `.build/` at the repository root** (gitignored). Never build into `WattKit/.build` or the default DerivedData folder
+  - `Scripts/coverage.sh`: WattKit tests plus the coverage gate; SwiftPM output in `.build/WattKit`
+  - `cd WattKit && WATTKIT_HARDWARE_TESTS=1 swift test --scratch-path ../.build/WattKit`: also the live-counter tests. Always pass `--scratch-path ../.build/WattKit` to `swift build` and `swift test`
+  - `xcodegen generate`: regenerate `SoWatt.xcodeproj` after changing `project.yml` or adding or removing app source files
+  - `xcodebuild -project SoWatt.xcodeproj -scheme SoWatt -derivedDataPath .build/DerivedData build` / `test`: app build and `SoWattTests`. The app lands in `.build/Products/Debug/SoWatt.app` (Xcode's build location is set to `.build/Products` and `.build/Intermediates`, relative to the workspace)
+  - Do not set `SYMROOT` or `OBJROOT` in `project.yml`: Xcode treats them as legacy build locations, which do not support Swift packages
+  - `swift-format lint --configuration .swift-format -r WattKit/Package.swift WattKit/Sources WattKit/Tests SoWatt SoWattTests`
 - **Manual load testing.** Use `sysq load` to generate CPU, GPU and ANE load while checking the app's graphs.
 
 #### Open Decisions

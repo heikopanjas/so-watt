@@ -1,0 +1,68 @@
+# XcodeGen spec. Run `xcodegen generate` to create SoWatt.xcodeproj (not committed).
+name: SoWatt
+
+options:
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ARCHS: arm64
+    # Local builds only: sign to run locally, no sandbox (IOReport), no hardened runtime.
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_APP_SANDBOX: NO
+    ENABLE_HARDENED_RUNTIME: NO
+
+packages:
+  WattKit:
+    path: WattKit
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.1.0
+
+targets:
+  SoWatt:
+    type: application
+    platform: macOS
+    sources:
+      - SoWatt
+    dependencies:
+      - package: WattKit
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.panjas.SoWatt
+        PRODUCT_NAME: SoWatt
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "So, watt?"
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright (c) Heiko Panjas. MIT License."
+
+  SoWattTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - SoWattTests
+    dependencies:
+      - target: SoWatt
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.panjas.SoWattTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  SoWatt:
+    build:
+      targets:
+        SoWatt: all
+        SoWattTests: [test]
+    test:
+      targets:
+        - SoWattTests

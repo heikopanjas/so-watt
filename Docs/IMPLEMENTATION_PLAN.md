@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phase 0 done; Phase 1 next · Last updated 2026-12-09
+**Status:** Phases 0 and 1 done (one Phase 1 item blocked: GitHub description); Phase 2 next · Last updated 2026-12-09
 
 ---
 
@@ -59,19 +59,19 @@ Writing this plan surfaced decisions the specification did not cover. The owner 
 
 ## Phase 1 — Repository scaffolding
 
-- [ ] Create the layout from T-1 with placeholder sources so everything builds
-- [ ] `WattKit/Package.swift`: swift-tools-version 6.0, macOS 15, Swift 6 language mode, targets `CIOReport` (system library), `WattKit`, `WattKitTests`; no third-party dependencies (`NF-4`)
-- [ ] `project.yml`: app target `SoWatt`, bundle ID `com.panjas.SoWatt` (`NM`), deployment target macOS 15, arm64 only (`NF-2`), local package `WattKit`, `LSUIElement = YES` (no Dock icon, `UI-1`), display name `So, watt?`, `MARKETING_VERSION` 0.1.0 (T-8), "Sign to Run Locally", no sandbox (T-9)
-- [ ] `project.yml`: KeyboardShortcuts package pinned to an exact release, linked to `SoWatt` only (T-2)
-- [ ] `project.yml`: unit test target `SoWattTests` with Swift Testing (T-6)
-- [ ] `WattKit/Sources/WattKit/Version.swift`: `public let wattKitVersion = "0.1.0"` (T-8)
-- [ ] `xcodegen generate` produces `SoWatt.xcodeproj`; confirm it stays ignored (`.gitignore`, `DI-2`)
-- [ ] `Scripts/coverage.sh`: port sysq's gate, pointed at `WattKit/`, ignoring `Tests/` and `.build/`, unsetting `WATTKIT_HARDWARE_TESTS`
-- [ ] `LICENSE`: MIT (`NF-5`)
-- [ ] `README.md`: title `So, watt?`, subtitle "So, watt? — CPU, GPU & ANE power in your notch" (`NM-1`), requirements, build steps (`brew install xcodegen`, `xcodegen generate`, build in Xcode)
-- [ ] Set the GitHub repository description to the same subtitle (`NM-1`)
+- [x] Create the layout from T-1 with placeholder sources so everything builds
+- [x] `WattKit/Package.swift`: swift-tools-version 6.0, macOS 15, Swift 6 language mode, targets `CIOReport` (system library), `WattKit`, `WattKitTests`; no third-party dependencies (`NF-4`). `CIOReport` header and module map copied from sysq unchanged
+- [x] `project.yml`: app target `SoWatt`, bundle ID `com.panjas.SoWatt` (`NM`), deployment target macOS 15, arm64 only (`NF-2`), local package `WattKit`, `LSUIElement = YES` (no Dock icon, `UI-1`), display name `So, watt?`, `MARKETING_VERSION` 0.1.0 (T-8), "Sign to Run Locally", no sandbox (T-9)
+- [x] `project.yml`: KeyboardShortcuts package pinned to an exact release (3.1.0), linked to `SoWatt` only (T-2)
+- [x] `project.yml`: unit test target `SoWattTests` with Swift Testing (T-6)
+- [x] `WattKit/Sources/WattKit/Version.swift`: `public let wattKitVersion = "0.1.0"` (T-8)
+- [x] `xcodegen generate` produces `SoWatt.xcodeproj`; confirm it stays ignored (`.gitignore`, `DI-2`)
+- [x] `Scripts/coverage.sh`: port sysq's gate, pointed at `WattKit/`, ignoring `Tests/` and `.build/`, unsetting `WATTKIT_HARDWARE_TESTS`
+- [x] `LICENSE`: MIT (`NF-5`)
+- [x] `README.md`: title `So, watt?`, subtitle "So, watt? — CPU, GPU & ANE power in your notch" (`NM-1`), requirements, build steps (`brew install xcodegen`, `xcodegen generate`, build in Xcode)
+- [ ] Set the GitHub repository description to the same subtitle (`NM-1`). Blocked: the repository has no GitHub remote yet; do it when the remote is created
 
-**Done when:** `swift build` and `swift test` pass in `WattKit/`; `xcodegen generate` then `xcodebuild -scheme SoWatt build` and `xcodebuild -scheme SoWatt test` succeed; the built app launches with no Dock icon and no window.
+**Done when** (verified 2026-12-09): `swift build` and `swift test` pass in `WattKit/`; `xcodegen generate` then `xcodebuild -scheme SoWatt build` and `xcodebuild -scheme SoWatt test` succeed; the built app launches with no Dock icon and no window.
 **Commit:** `chore: scaffold SoWatt app and WattKit package`
 
 ---

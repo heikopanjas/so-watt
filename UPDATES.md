@@ -4,6 +4,18 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.1.0, phase 1 scaffolding, 19:00)
+
+- added the `WattKit` package (tools 6.0, macOS 15, Swift 6 mode) with the `CIOReport` module copied from sysq and `wattKitVersion` 0.1.0
+- added `project.yml`: `SoWatt` app (LSUIElement, display name, local signing, no sandbox, arm64) and the hosted `SoWattTests` target
+- pinned KeyboardShortcuts to 3.1.0 (released 2026-09-11, needs Swift tools 6.2, which Xcode 26.3 provides)
+- added `Scripts/coverage.sh`, MIT `LICENSE` and `README.md` with the required subtitle
+- verified: coverage gate passes, app builds, app tests pass, app runs as UIElement with no window
+- GitHub repository description not set yet: no remote exists
+- all build output goes to `.build/` at the root: SwiftPM via `--scratch-path ../.build/WattKit`, xcodebuild via `-derivedDataPath .build/DerivedData`; `SYMROOT`/`OBJROOT` in project.yml rejected because Xcode does not allow packages with legacy build locations
+- rationale: phase 1 of the implementation plan
+- version bump: none (app and WattKit start at 0.1.0)
+
 ### 2026-12-09 (v0.1.0, phase 0 decisions, 18:00)
 
 - quit button in the settings window (D-1, UI-15b); launch-at-login toggle via SMAppService, off by default (D-2, UI-15c)
