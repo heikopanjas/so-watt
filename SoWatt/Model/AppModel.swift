@@ -19,6 +19,10 @@ final class AppModel {
     /// The top of each processor's power graph, in W (`UI-8`, `UI-17`).
     private(set) var powerScales: [Processor: Double] = [:]
 
+    /// How many interface and disk rows the panel needs; changes only when an interface or disk comes or goes, so the
+    /// panel can follow it without being notified every second (`UI-7b`).
+    private(set) var rows = PanelRows.none
+
     /// The stored calibration of each processor, for the settings window (`UI-15a`). Refreshed with every report, so
     /// raised peaks and new calibrations show up within a second.
     private(set) var calibrations: [Processor: ProcessorCalibration] = [:]
@@ -78,6 +82,10 @@ final class AppModel {
                     // Scales first, so a new peak is never drawn above the old scale for a frame.
                     await self.updatePowerScales(with: report)
                     self.history.append(report)
+                    let rows = PanelRows(report: report)
+                    if rows != self.rows {
+                        self.rows = rows
+                    }
                 }
             }
             catch is CancellationError {
@@ -91,7 +99,7 @@ final class AppModel {
                 }
 
                 // An empty report shows the outage as a gap and "–" rather than the last values (`UI-9`).
-                self.history.append(Report(timestamp: .now, processors: [:]))
+                self.history.append(Report(timestamp: .now, processors: [:], memory: nil, interfaces: [], disks: []))
                 try? await Task.sleep(for: Self.restartDelay)
             }
         }

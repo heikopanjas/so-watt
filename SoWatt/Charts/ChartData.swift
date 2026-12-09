@@ -10,8 +10,18 @@ enum ChartData {
     /// The points of `processor`'s `metric` graph, for each of `series`, oldest first.
     static func points(of metric: Metric, for processor: Processor, series: [ChartSeries], in reports: [Report]) -> [ChartPoint] {
         return series.flatMap { line in
-            return Self.segmented(line, reports.map { ($0.timestamp, Self.value(of: metric, for: processor, series: line, in: $0)) })
+            return Self.points(of: line, in: reports) { Self.value(of: metric, for: processor, series: line, in: $0) }
         }
+    }
+
+    /// The points of one line, with `value` reading it from each report, oldest first.
+    static func points(of series: ChartSeries, in reports: [Report], value: (Report) -> Double?) -> [ChartPoint] {
+        return Self.segmented(series, reports.map { ($0.timestamp, value($0)) })
+    }
+
+    /// The highest value of the lines over all reports, for a scale that fits them; 0 when there is none.
+    static func maximum(in reports: [Report], values: [(Report) -> Double?]) -> Double {
+        return reports.flatMap { report in values.compactMap { $0(report) } }.max() ?? 0
     }
 
     /// The newest value of `processor`'s `metric`, or `nil` when there is none or it is unavailable.
@@ -61,8 +71,13 @@ enum ChartData {
             return nil
         }
 
-        guard let clusterName = series.clusterName else {
+        if series == .total {
             return metric.value(in: processorReport)
+        }
+
+        // Only clusters remain for a processor; a disk's read and write lines have no value here.
+        guard let clusterName = series.clusterName else {
+            return nil
         }
 
         guard let cluster = processorReport.clusters[clusterName] else {

@@ -16,7 +16,7 @@ This document specifies version 1 of So, watt?. It says what to build, which dec
 
 ### 1.2 Product summary
 
-So, watt? is a native macOS app that replaces iStat Menus. It shows load and power draw for the CPU, GPU and Apple Neural Engine (ANE) in a panel that grows out of the MacBook notch. The app is invisible until the user summons it with a global hotkey or by resting the mouse pointer in the notch for more than 1 second.
+So, watt? is a native macOS app that replaces iStat Menus. It shows load and power draw for the CPU, GPU and Apple Neural Engine (ANE), plus memory load, network throughput per interface and space and throughput per disk, in a panel that grows out of the MacBook notch. The app is invisible until the user summons it with a global hotkey or by resting the mouse pointer in the notch for more than 1 second.
 
 Version 1 reuses the sampling code of the existing Swift CLI **sysq** (https://github.com/heikopanjas/sysq), which reads all counters through IOReport and needs no root.
 
@@ -32,6 +32,10 @@ Version 1 reuses the sampling code of the existing Swift CLI **sysq** (https://g
 | Calibrated peak | The highest power measured for a processor on this chip under full synthetic load |
 | Unavailable | A value whose counter does not exist on this Mac. It is distinct from a measured 0 |
 | Panel | The black area that grows out of the notch and holds the graphs |
+| Memory used | App memory + wired + compressed memory, as Activity Monitor counts it, as % of physical memory |
+| Memory pressure | macOS's own assessment: normal, warning or critical |
+| Active interface | A network interface that is up, running and has an address that is not link-local (`NET-2`) |
+| Disk | A physical storage device (built-in, USB, Thunderbolt, SD card), shown under the name of its main volume |
 
 ### 1.4 Requirement keywords
 
@@ -53,7 +57,7 @@ Version 1 reuses the sampling code of the existing Swift CLI **sysq** (https://g
 In scope:
 
 - The notch UI app `SoWatt`
-- The `WattKit` framework, built from sysq's sampling code
+- The `WattKit` framework, built from sysq's sampling code, plus memory, network and disk sensors
 - Tests for `WattKit`
 
 Out of scope:
@@ -117,10 +121,28 @@ Out of scope:
 | GPU | Load (%) | Power draw (W) |
 | ANE | Load (%) | Power draw (W) |
 
+  Below them, the system sensors (added 2026-12-10, `MEM-*`, `NET-*`, `DSK-*`):
+
+| Row | Graph 1 | Graph 2 |
+| --- | --- | --- |
+| Memory | Used (%) | Pressure (status) |
+| One per active interface | Download (B/s) | Upload (B/s) |
+| One per disk | Space used (bar) | Read and write (B/s, two lines) |
+
+- **UI-7b** All rows sit in one column. The panel is 700 pt wide and as tall as its rows; it grows and shrinks while open when an interface or disk comes or goes.
 - **UI-7a** Each graph shows the last 60 seconds: 60 values, one per second. Because sampling runs continuously (`WK-16`), the graphs are full as soon as the panel opens.
 - **UI-8** Power graphs use a fixed 0–100 % scale relative to the chip's calibrated peak (`WK-4`), labelled in watts. Until a processor is calibrated, its power graph shows watts on a scale that grows with the highest value seen.
 - **UI-9** A missing value must not crash the app and must not be drawn as 0. The graph shows the gap as unavailable.
 - **UI-10** The CPU has one graph pair, like GPU and ANE. Both CPU graphs draw three lines: the CPU total, the E cluster and the P cluster (`WK-2`). In the CPU power graph all three lines share the scale of the CPU total's calibrated peak, so E and P read as parts of the total.
+
+### 5.4.1 System sensors
+
+- **MEM-1** Memory used as a graph over 60 s, 0–100 %, captioned with the current share and the used and total amount, for example "72 % · 27.6 of 36 GB".
+- **MEM-2** The memory pressure level (normal, warning, critical) as an SF Symbol plus a text label. Status colours appear only together with the symbol and the label, never alone.
+- **NET-1** One row per active interface, named as in System Settings ("Wi-Fi", "Thunderbolt Ethernet"): a download and an upload graph over 60 s, each captioned with the current rate and its scale. The scale is the highest rate in the visible 60 s, rounded up to 1, 2 or 5 × 10ⁿ, at least 1 kB/s.
+- **NET-2** An interface is active when it is up and running, has an address that is not link-local, and is a hardware port in SystemConfiguration. Loopback, bridges, tunnels (`utun`), AWDL (`awdl`, `llw`) and access-point interfaces (`ap`) are never shown. At most 4 interfaces, built-in Wi-Fi and Ethernet first.
+- **DSK-1** One row per disk, at most 4, built-in first: a bar with the space used by its main volume (used %, free space), and a graph over 60 s with the disk's read and write rates as two lines, scaled like `NET-1`.
+- **DSK-2** Only physical disks count: network volumes, disk images (Physical Interconnect "Virtual Interface") and hidden or non-browsable volumes are never shown. The built-in disk's main volume is `/` ("Macintosh HD"); for another disk it is its largest browsable volume. Rows appear and disappear as disks are mounted and unmounted.
 
 ### 5.5 Closing the panel
 
@@ -165,6 +187,8 @@ Out of scope:
 
 - **WK-16** Sampling runs continuously at the full 250 ms rate from launch, whether the panel is open or not, and keeps the last 60 seconds of reports (`UI-7a`). Sampling never draws anything while the panel is closed (`UI-2`).
 
+- **WK-17** The system sensors (memory, network, disks) are read once per 1 s report, not four times. Throughput is the counter delta over the measured interval, an average in bytes per second. A counter that went backwards (reset, interface re-added) makes that interval unavailable, never negative. A sensor that cannot be read is unavailable and does not affect the others or CPU, GPU and ANE sampling. The list of volumes and interface names is refreshed every 5 s, not every second.
+
 ### 6.2 Sampling cycle
 
 - **WK-7** `WattKit` samples IOReport on a fixed 250 ms time grid. It sleeps until fixed deadlines, not for fixed durations, so the grid does not drift (sysq's `ChannelPoller`).
@@ -202,6 +226,8 @@ Out of scope:
 | GPU | Utilization | W and % of calibrated peak | `GPU Stats` / `GPU Performance States` / `GPUPH`; `Energy Model` / `GPU Energy` |
 | ANE | Utilization, channels combined by strategy | W and % of calibrated peak | `PMP`, `PMP0`, `PMP1` (residency); `Energy Model` |
 
+- **DS-2** The system sensors use public system interfaces, also without root: memory from `host_statistics64` (`HOST_VM_INFO64`), `hw.memsize` and `kern.memorystatus_vm_pressure_level`; network from `sysctl` `NET_RT_IFLIST2` (64-bit byte counters, which apps get in 1 KiB steps, enough for rates in kB/s), `getifaddrs` and SystemConfiguration; disks from `FileManager` volume resource values, `statfs` and the I/O Registry (`IOBlockStorageDriver` "Statistics").
+
 Groups that are missing on a Mac are skipped when subscribing; the affected values are unavailable (`WK-6`). Background on the counters is in sysq's `Docs/` (`CPU Load Counters.md`, `GPU Load Counters.md`, `What High ANE Load Looks Like.md`).
 
 ## 8. Data model
@@ -217,8 +243,11 @@ The starting point is sysq's `SysqCore` model. Names may change when the code mo
 | `ANEUtilizationStrategy` | `max`, `af-bw`, `average` |
 | `Calibration` | `schemaVersion` and per-chip, per-processor `ProcessorCalibration` entries |
 | `ProcessorCalibration` | `peakPowerWatts: Double?`, `clusterPeakPowerWatts: [String: Double]`, `updatedAt: Date` |
+| `MemoryReport` | Used and total bytes, used %, `MemoryPressure` (`normal`, `warning`, `critical`; `nil` when unavailable) |
+| `InterfaceReport` | BSD name, display name, download and upload in B/s (`nil` when unavailable) |
+| `DiskReport` | Whole-disk BSD name, main volume name, used and total bytes, read and write in B/s (`nil` when unavailable) |
 
-- **DM-1** IOReport calls go through a protocol (sysq: `IOReportAPI`) and Vision calls through another (`ImageClassifier`). The live implementations only forward calls and contain no branches, so fakes can drive every decision in tests.
+- **DM-1** IOReport calls go through a protocol (sysq: `IOReportAPI`) and Vision calls through another (`ImageClassifier`); the system sensors' calls likewise (memory, network, volumes, I/O Registry). The live implementations only forward calls and contain no branches, so fakes can drive every decision in tests.
 
 ## 9. Non-functional requirements
 
@@ -272,6 +301,8 @@ The owner answered the brief's open questions as follows. The requirements above
 | D-5 | Virtual notch size? | 200 pt × menu bar height | UI-6a |
 | T-2 | Hotkey implementation? | KeyboardShortcuts package (app only) | NF-4, NF-7 |
 | T-8, T-9 | Version and signing? | Two versions (app, WattKit); sign to run locally, no sandbox | DI-3, DI-4 |
+
+| — | More sensors in 1.0? (2026-12-10) | Yes, before the release: memory used % and pressure; per active interface download/upload; per physical disk (max 4) space used and read/write; one column, 700 pt wide, height from the rows | UI-7, UI-7b, MEM-1–2, NET-1–2, DSK-1–2, WK-17, DS-2 |
 
 Questions D-1 to D-5 and T-1 to T-9 came up while writing `Docs/IMPLEMENTATION_PLAN.md`; the plan's Phase 0 has the full list.
 

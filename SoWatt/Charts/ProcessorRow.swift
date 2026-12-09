@@ -14,20 +14,12 @@ struct ProcessorRow: View {
     var body: some View {
         let series = ChartSeries.all(hasClusters: self.processor == .cpu)
         return HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(self.processor.label)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(ChartPalette.primaryText)
-                if series.count > 1 {
-                    SeriesLegend(series: series)
-                }
-            }
-            .frame(width: 48, alignment: .leading)
+            RowLabel(title: self.processor.label, legend: series)
 
             MetricCell(
                 title: "Load",
                 value: ValueFormat.load(ChartData.latest(of: .load, for: self.processor, in: self.reports)),
-                scale: nil,
+                detail: nil,
                 chart: MetricGraph(points: ChartData.points(of: .load, for: self.processor, series: series, in: self.reports), timeRange: self.timeRange, maximum: 100)
             )
             .accessibilityLabel("\(self.processor.label) load")
@@ -36,7 +28,7 @@ struct ProcessorRow: View {
             MetricCell(
                 title: "Power",
                 value: ValueFormat.power(ChartData.latest(of: .power, for: self.processor, in: self.reports)),
-                scale: self.powerScaleText,
+                detail: self.powerScaleText.map { String(localized: "of \($0)") },
                 chart: MetricGraph(
                     points: ChartData.points(of: .power, for: self.processor, series: series, in: self.reports), timeRange: self.timeRange, maximum: self.powerScale)
             )

@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// A graph with its caption: what it shows on the left, the current value (and for power the scale) on the right.
-struct MetricCell: View {
+/// A graph with its caption: what it shows on the left, the current value and a detail such as the scale on the right.
+struct MetricCell<Content: View>: View {
     let title: LocalizedStringKey
     let value: String
-    let scale: String?
-    let chart: MetricGraph
+    let detail: String?
+    let chart: Content
 
     var body: some View {
         return VStack(alignment: .leading, spacing: 3) {
@@ -16,8 +16,8 @@ struct MetricCell: View {
                 Text(self.value)
                     .foregroundStyle(ChartPalette.primaryText)
                     .monospacedDigit()
-                if let scale = self.scale {
-                    Text("of \(scale)")
+                if let detail = self.detail {
+                    Text(detail)
                         .foregroundStyle(ChartPalette.secondaryText)
                         .monospacedDigit()
                 }

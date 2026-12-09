@@ -1,9 +1,9 @@
 import SwiftUI
 import WattKit
 
-/// The open panel's content: CPU, GPU and ANE, each with a load and a power graph over the last 60 seconds (`UI-7`).
-/// While a calibration runs, and after first-launch calibration until the panel closes, it shows calibration instead
-/// (`UI-16`). `topInset` keeps it below the notch.
+/// The open panel's content in one column (`UI-7`, `UI-7b`): CPU, GPU and ANE with load and power, memory, one row per
+/// active interface and one per disk, all over the last 60 seconds. While a calibration runs, and after first-launch
+/// calibration until the panel closes, it shows calibration instead (`UI-16`). `topInset` keeps it below the notch.
 struct PanelContentView: View {
     private static let shownSeconds: TimeInterval = 60
 
@@ -15,9 +15,9 @@ struct PanelContentView: View {
 
     var body: some View {
         return self.content
-            .padding(.horizontal, 20)
-            .padding(.top, self.topInset + 8)
-            .padding(.bottom, 16)
+            .padding(.horizontal, PanelLayout.horizontalPadding)
+            .padding(.top, self.topInset + PanelLayout.topPadding)
+            .padding(.bottom, PanelLayout.bottomPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .overlay(alignment: .topTrailing) {
                 // Beside the notch, in the strip the content leaves free.
@@ -30,7 +30,7 @@ struct PanelContentView: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(ChartPalette.secondaryText)
                 .frame(height: self.topInset)
-                .padding(.trailing, 20)
+                .padding(.trailing, PanelLayout.horizontalPadding)
                 .help("Settings")
             }
             // The panel is always black, so system controls such as the progress indicator use their dark look.
@@ -50,7 +50,7 @@ struct PanelContentView: View {
         let reports = self.model.history.reports
         let end = reports.last?.timestamp ?? .now
         let timeRange = end.addingTimeInterval(-Self.shownSeconds) ... end
-        return VStack(spacing: 10) {
+        return VStack(spacing: PanelLayout.rowSpacing) {
             ForEach(Processor.allCases, id: \.self) { processor in
                 ProcessorRow(
                     processor: processor,
@@ -59,6 +59,20 @@ struct PanelContentView: View {
                     powerScale: self.model.powerScales[processor] ?? PowerScale.minimumWatts,
                     isCalibrated: self.model.calibrations[processor]?.peakPowerWatts != nil
                 )
+                .frame(height: PanelLayout.rowHeight)
+            }
+
+            MemoryRow(reports: reports, timeRange: timeRange)
+                .frame(height: PanelLayout.rowHeight)
+
+            ForEach(self.model.rows.interfaces) { interface in
+                InterfaceRow(id: interface.id, name: interface.name, reports: reports, timeRange: timeRange)
+                    .frame(height: PanelLayout.rowHeight)
+            }
+
+            ForEach(self.model.rows.disks) { disk in
+                DiskRow(id: disk.id, name: disk.name, reports: reports, timeRange: timeRange)
+                    .frame(height: PanelLayout.rowHeight)
             }
         }
     }

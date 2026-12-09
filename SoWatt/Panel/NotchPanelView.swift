@@ -22,7 +22,7 @@ struct NotchPanelView: View {
                 if self.presentation.isExpanded == true {
                     // Laid out at full size from the start, so the content does not reflow while the panel grows.
                     PanelContentView(model: self.model, topInset: self.presentation.notchSize.height, showsCalibration: self.presentation.showsCalibration)
-                        .frame(width: PanelGeometry.expandedSize.width, height: PanelGeometry.expandedSize.height)
+                        .frame(width: self.presentation.expandedSize.width, height: self.presentation.expandedSize.height)
                         .transition(.opacity)
                 }
             }
@@ -31,6 +31,7 @@ struct NotchPanelView: View {
             .opacity(self.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(self.animation, value: self.presentation.isExpanded)
+            .animation(self.animation, value: self.presentation.expandedSize)
     }
 
     private var shape: UnevenRoundedRectangle {
@@ -47,7 +48,7 @@ struct NotchPanelView: View {
 
     private var size: CGSize {
         if self.showsExpanded == true {
-            return PanelGeometry.expandedSize
+            return self.presentation.expandedSize
         }
 
         return self.presentation.notchSize

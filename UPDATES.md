@@ -4,6 +4,46 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.8.0 app, WattKit v0.5.0, panel rows review fixes)
+
+- the interface and disk rows come from the last successful report (`PanelRows` holds their ids and names), so a sampling outage shows gaps and "–" instead of removing the rows and leaving a black band
+- when the panel shrinks while open, the window follows after the shape's 0.35 s animation, so the rounded lower corners are never cut off
+- rows are 62 pt tall: the CPU label with its three-line legend measured 61 pt
+- a disk without space values shows no bar, so it never reads as 0 % used
+- VoiceOver reads which rate is read and which write, the free space and the memory amounts; plain joins no longer create meaningless localization entries
+- live: the panel is 700 × 532 pt on this Mac; 60 app tests pass
+
+### 2026-12-10 (v0.8.0 app, WattKit v0.5.0, phase 12 panel rows and review fixes)
+
+- the panel shows memory (used graph, pressure with symbol and label), one row per active interface (download, upload) and one per disk (space bar, read/write graph) below CPU, GPU and ANE
+- the panel is 700 pt wide and as tall as its rows; it resizes while open when an interface or disk comes or goes (`PanelLayout`, `AppModel.rows`)
+- throughput scales round the visible maximum up to 1, 2 or 5 × 10ⁿ; rates below 1 kB/s read "0 kB/s" (the formatter wrote "Zero kB/s")
+- a test caught processor graphs drawing the total for disk read/write lines; they now give no value there
+- WattKit review fixes: `getfsstat(MNT_NOWAIT)` instead of asking every volume, so a hung network share cannot stall sampling; startup disk first and stable disk order; host port obtained once; failed interface reads cost one value only; interface names checked against reused indexes
+- live check: the real panel is 700 × 476 pt with Wi-Fi, Thunderbolt Ethernet and the built-in disk; values follow GPU load and a 4 GB write
+- 157 WattKit tests (100 % coverage), hardware and live tests, 59 app tests pass
+- version bump: app 0.7.0 to 0.8.0 (MINOR - new rows); WattKit stays 0.5.0 (review fixes land in the same release)
+
+### 2026-12-10 (v0.7.0 app, WattKit v0.5.0, phase 11 system sensors in WattKit)
+
+- WattKit now reports memory (used and pressure), network throughput per active interface and space plus read/write per physical disk with every report (`MemoryReport`, `InterfaceReport`, `DiskReport`)
+- system calls go through one `SystemAPI` protocol (plan said four; one environment closure creates it); `LiveSystem` returns raw results without branches, all decisions are in tested code
+- `InterfaceCounterParser` reads only each message's length and type before the type is known; a probe that read full headers crashed past the end of the buffer
+- the I/O Registry walk finds the physical disk even from the sealed system snapshot (`disk3s3s1` → `disk0`, Apple Fabric, internal)
+- found: apps get the interface byte counters in 1 KiB steps, `netstat` sees exact values; fine for rates in kB/s
+- cost: one system sample takes 0.084 ms per second, refreshing the interface and volume lists 8.8 ms every 5 s, about 0.2 % of a core together
+- 150 WattKit tests at 100 % coverage; hardware tests compare memory with physical memory and counters with `netstat -ibn`
+- version bump: WattKit 0.4.0 to 0.5.0 (MINOR - new public report types)
+
+### 2026-12-10 (v0.7.0 app, WattKit v0.4.0, system sensors added to 1.0)
+
+- the owner added memory, network and disk sensors to version 1.0; the release waits for them
+- memory: used % graph (app + wired + compressed) and the pressure level; network: download and upload per active interface; disks: space used and read/write per physical disk, at most 4
+- layout: one column, 700 pt wide, the panel as tall as its rows and resizing while open
+- spec: new `MEM-1`–`MEM-2`, `NET-1`–`NET-2`, `DSK-1`–`DSK-2`, `WK-17`, `DS-2`, `UI-7b`; plan: Phases 10–13, the release moved to Phase 13
+- verified without root on M3 Max: `kern.memorystatus_vm_pressure_level`, `hw.memsize`, `IOBlockStorageDriver` statistics, per-interface counters; many hidden and disk-image volumes and many tunnel interfaces must be filtered out
+- rationale: the app replaces iStat Menus, which shows these sensors too
+
 ### 2026-12-10 (v0.7.0 app, WattKit v0.4.0, phase 9 review fixes and graphs without Swift Charts)
 
 - the graphs are now SwiftUI paths (`MetricGraph`, `GraphLine`, `GraphDots`, `GraphGeometry`) instead of Swift Charts (owner decision, NF-7)

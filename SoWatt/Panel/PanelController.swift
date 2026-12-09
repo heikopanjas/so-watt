@@ -1,5 +1,6 @@
 import AppKit
 import KeyboardShortcuts
+import Observation
 import SwiftUI
 
 /// Connects the hotkey, the pointer, clicks and Esc to ``PanelTriggers`` and carries out what it decides: shows the
@@ -8,6 +9,7 @@ import SwiftUI
 final class PanelController {
     private static let escapeKeyCode: UInt16 = 53
 
+    private let model: AppModel
     private let notchLocator: NotchLocator
     private let presentation: PanelPresentation
     private let panel: NotchPanel
@@ -16,8 +18,12 @@ final class PanelController {
     private var timerDeadline: ContinuousClock.Instant?
     private var monitors: [Any] = []
 
+    /// Set while a change of the panel's rows is being watched; one watch at a time.
+    private var isTrackingRows = false
+
     init(model: AppModel, notchLocator: NotchLocator) {
         let presentation = PanelPresentation()
+        self.model = model
         self.notchLocator = notchLocator
         self.presentation = presentation
         let hostingView = NSHostingView(rootView: NotchPanelView(presentation: presentation, model: model))
@@ -163,7 +169,9 @@ final class PanelController {
     private func show(on notch: Notch) -> Void {
         self.presentation.isExpanded = false
         self.presentation.notchSize = notch.rect.size
-        self.panel.setFrame(PanelGeometry.frame(for: notch), display: true)
+        self.presentation.expandedSize = PanelLayout.size(notchHeight: notch.rect.height, rows: self.model.rows)
+        self.panel.setFrame(PanelGeometry.frame(for: notch, size: self.presentation.expandedSize), display: true)
+        self.trackRows()
         self.panel.orderFrontRegardless()
         self.panel.makeKey()
         // Expand on the next turn of the run loop, so the view first renders at notch size and then grows from it. A close in
@@ -183,6 +191,50 @@ final class PanelController {
             // Reopened while closing: keep the window.
             if self.triggers.openNotch == nil {
                 self.panel.orderOut(nil)
+            }
+        }
+    }
+
+    /// Resizes the open panel when an interface or disk comes or goes (`UI-7b`). The model changes `rows` only then, so
+    /// this does not run every second.
+    private func trackRows() -> Void {
+        guard self.isTrackingRows == false else {
+            return
+        }
+
+        self.isTrackingRows = true
+        withObservationTracking {
+            _ = self.model.rows
+        } onChange: {
+            Task { @MainActor [weak self] in
+                self?.rowsChanged()
+            }
+        }
+    }
+
+    private func rowsChanged() -> Void {
+        self.isTrackingRows = false
+        // Closed: the next opening sizes the panel and watches again.
+        guard let notch = self.triggers.openNotch else {
+            return
+        }
+
+        let size = PanelLayout.size(notchHeight: notch.rect.height, rows: self.model.rows)
+        let isShrinking = size.height < self.presentation.expandedSize.height
+        self.presentation.expandedSize = size
+        self.trackRows()
+        guard isShrinking == true else {
+            self.panel.setFrame(PanelGeometry.frame(for: notch, size: size), display: true)
+            return
+        }
+
+        // Shrinking: the shape animates up first, then the window follows, so the rounded lower corners are never cut off.
+        Task {
+            try? await Task.sleep(for: .seconds(NotchPanelView.animationDuration))
+            if self.triggers.openNotch == notch {
+                if self.presentation.expandedSize == size {
+                    self.panel.setFrame(PanelGeometry.frame(for: notch, size: size), display: true)
+                }
             }
         }
     }

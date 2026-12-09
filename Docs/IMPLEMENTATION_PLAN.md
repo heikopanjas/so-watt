@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–8 done; Phase 9 in progress (hands-on checks and the hour-long measurement open) · Last updated 2026-12-09
+**Status:** Phases 0–8 done; Phase 9 partly (hands-on checks open); Phases 10–12 done; Phase 13 next · Last updated 2026-12-09
 
 ---
 
@@ -278,7 +278,54 @@ Load the `swiftui-pro` and `dataviz` skills first.
 - [x] `swift-format` over all sources; full code review (independent agent). Fixed: busy loop on the main thread while the panel was pinned after the pointer left (high); lines bridging sleep and outages, outages now show as gaps and "–"; display changes close the panel; VoiceOver values for each graph; Esc only from the panel, clicks in Settings count as outside; show/hide race; model writes only on change, scale before history; a lasting sampling failure logs once; unused public WattKit API made internal; versions shown in Settings
 - [x] README: screenshot (panel window only, nothing else from the screen), use, calibration, build steps, how it works, sysq and KeyboardShortcuts credits
 - [x] Delete `Docs/so-watt-handoff.md`; it was replaced by the specification
-- [ ] App version 1.0.0 in `project.yml` once every item above is checked; `wattKitVersion` 1.0.0 as well
+- The release (version 1.0.0) moved to Phase 13: the owner added memory, network and disk sensors to 1.0 on 2026-12-10
+
+**Done when:** every item above is checked (the open ones are rechecked in Phase 13 with the new sensors).
+
+---
+
+## Phase 10 — Spec for the system sensors
+
+- [x] `Docs/SPECIFICATION.md`: summary, terms and scope name the sensors; new `MEM-1`–`MEM-2`, `NET-1`–`NET-2`, `DSK-1`–`DSK-2`, `WK-17`, `DS-2`; `UI-7` and new `UI-7b` (one column, 700 pt wide, height from the rows); data model and decisions table
+- [x] This plan: Phases 10–13
+
+## Phase 11 — WattKit system sensors
+
+Same patterns as the IOReport code: system calls behind internal protocols whose live adapters only forward calls (`DM-1`), every decision in pure tested code, 100 % coverage gate.
+
+- [x] Data model: `MemoryReport` (with `MemoryPressure`), `InterfaceReport`, `DiskReport`; `Report` gains `memory`, `interfaces`, `disks`
+- [x] System access behind one `SystemAPI` protocol (one environment closure creates it) with the live adapter `LiveSystem`, which returns raw results without branches: `MemoryAPI` (`host_statistics64`, `hw.memsize`, `kern.memorystatus_vm_pressure_level`), `NetworkAPI` (`NET_RT_IFLIST2` raw buffer, `getifaddrs` flags and addresses, SystemConfiguration display names), `VolumeAPI` (`FileManager` resource values, `statfs` BSD name), `IORegistryAPI` (service by BSD name, parent, class, property)
+- [x] Pure logic: `MemoryUsage`, `InterfaceCounterParser` (reads only length and type before the type is known; a probe crashed reading full headers past the end), `InterfaceSelection` (`NET-2`), `DiskLocator` (I/O Registry walk to `IOBlockStorageDriver`, works from the sealed system snapshot), `DiskSelection` (`DSK-1`, `DSK-2`), `ThroughputMeter` (`WK-17`)
+- [x] `SystemSampler` owned by the engine's iterator: counters every report, volume list and names every 5 s, failures as unavailable values; every I/O Registry handle released (checked by the fake)
+- [x] `WattKitEnvironment.makeSystemAPI`; `SamplingEngine` adds the system part to each `Report`
+- [x] Review fixes (independent agent): mounts listed with `getfsstat(MNT_NOWAIT)` and capacity asked only of local disk volumes, so a hung network share cannot stall sampling; startup disk first, disk ID breaks ties; host port obtained once; larger interface buffer, and the meter keeps its own time so a failed read costs one value; the interface name after each counter message must match, so a reused index is not misread
+- [x] Tests: `FakeSystem` drives every branch (counter resets, vanished interfaces, unmounted disks, disk images, network volumes, synthetic `if_msghdr2` buffers); `LiveSystemTests` call the live adapter in the normal suite; a `.hardware` test against physical memory and `netstat -ibn`. Found: apps get the interface byte counters in 1 KiB steps (`netstat` sees exact values), fine for kB/s rates. 157 tests, 100 % coverage
+- [x] Idle cost of a Release build stays near the 4 % of Phase 4.3: one system sample takes 0.084 ms per second, refreshing the lists 8.8 ms every 5 s, together about 0.2 % of a core; a 30 s measurement right after launch read about 5 %, rechecked over a longer run in Phase 13
+- [x] WattKit 0.5.0
+
+**Commit:** `feat(wattkit): add memory, network and disk sensors`
+
+## Phase 12 — Panel rows and size
+
+- [x] `ChartData` takes a value extractor per series, so gap segmentation, `MetricGraph`, `MetricCell` and `ValueFormat` are reused; `ChartSeries` gains `.read` and `.write` (blue, orange). Processor graphs give no values for read and write lines (a test caught them drawing the total)
+- [x] `MemoryRow` (used graph, `PressureIndicator` with symbol, label and the dataviz status colours), `InterfaceRow` (download, upload), `DiskRow` (`SpaceBar`, read/write graph with legend); shared `RowLabel` column
+- [x] `ThroughputScale`: visible maximum rounded up to 1/2/5 × 10ⁿ, at least 1 kB/s; byte formatting (`.memory`, `.file`, decimal rates; below 1 kB/s reads "0 kB/s", the formatter would write "Zero")
+- [x] `PanelLayout.size(notchHeight:rows:)`; `PanelGeometry` takes the size; the panel is 700 pt wide and resizes while open when rows change (`AppModel.rows` changes only when an interface or disk comes or goes; the controller watches it only while open)
+- [x] VoiceOver label and value on every new cell
+- [x] Review fixes (independent agent): the row list comes from the last successful report (`PanelRows` with ids and names), so an outage leaves the rows with gaps instead of an empty band; when the panel shrinks while open, the window follows after the shape's animation, so the rounded corners are never cut off; rows are 62 pt (the CPU label with its legend is 61 pt); no space bar without a value; VoiceOver reads which rate is read and which write, the free space and the memory amounts
+- [x] Offscreen render of the new rows checked before the live check; then the real panel with live data: 700 × 532 pt for Wi-Fi, Thunderbolt Ethernet and the built-in disk
+- [x] App 0.8.0
+
+**Commit:** `feat(app): show memory, network and disk rows`
+
+## Phase 13 — Verification and release
+
+- [ ] WattKit gate at 100 %, hardware tests, app tests, lint, full code review by an independent agent
+- [ ] Live: `curl` a large file (download graph rises), `dd` a large file (write line rises), a USB or Thunderbolt disk appears and disappears with the panel open, a mounted disk image does not show up
+- [ ] Cost: Release idle CPU, memory probe with `leaks`, hour-long run
+- [ ] New README screenshot (panel window only)
+- [ ] Owner's hands-on checks: the Phase 9 list plus the new rows
+- [ ] App and WattKit version 1.0.0
 
 **Done when:** every item in this plan is checked.
 **Commit:** `chore: release 1.0.0`
