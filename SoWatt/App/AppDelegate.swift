@@ -7,6 +7,7 @@ import WattKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel(environment: .live)
     let notchLocator = NotchLocator()
+    let loginItem = LoginItem()
     private lazy var panelController = PanelController(model: self.model, notchLocator: self.notchLocator)
 
     func applicationDidFinishLaunching(_ notification: Notification) -> Void {

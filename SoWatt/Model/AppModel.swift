@@ -19,6 +19,10 @@ final class AppModel {
     /// The top of each processor's power graph, in W (`UI-8`, `UI-17`).
     private(set) var powerScales: [Processor: Double] = [:]
 
+    /// The stored calibration of each processor, for the settings window (`UI-15a`). Refreshed with every report, so
+    /// raised peaks and new calibrations show up within a second.
+    private(set) var calibrations: [Processor: ProcessorCalibration] = [:]
+
     private let engine: SamplingEngine
     private let coordinator: CalibrationCoordinator
     private let book: CalibrationBook
@@ -78,8 +82,9 @@ final class AppModel {
         for (processor, processorReport) in report.processors {
             let highest = max(self.highestPower[processor] ?? 0, processorReport.powerWatts?.peak ?? 0)
             self.highestPower[processor] = highest
-            let peak = await self.book.calibration(of: processor)?.peakPowerWatts
-            self.powerScales[processor] = PowerScale.watts(calibratedPeak: peak, highestSeen: highest)
+            let calibration = await self.book.calibration(of: processor)
+            self.calibrations[processor] = calibration
+            self.powerScales[processor] = PowerScale.watts(calibratedPeak: calibration?.peakPowerWatts, highestSeen: highest)
         }
     }
 

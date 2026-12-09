@@ -9,6 +9,8 @@ struct PanelContentView: View {
     let model: AppModel
     let topInset: CGFloat
 
+    @Environment(\.openSettings) private var openSettings
+
     var body: some View {
         let reports = self.model.history.reports
         let end = reports.last?.timestamp ?? .now
@@ -27,5 +29,19 @@ struct PanelContentView: View {
         .padding(.top, self.topInset + 8)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .topTrailing) {
+            // Beside the notch, in the strip the graphs leave free.
+            Button("Settings", systemImage: "gearshape") {
+                // The app has no Dock icon, so it is not active; activate it so the window comes to the front.
+                NSApp.activate()
+                self.openSettings()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(ChartPalette.secondaryText)
+            .frame(height: self.topInset)
+            .padding(.trailing, 20)
+            .help("Settings")
+        }
     }
 }

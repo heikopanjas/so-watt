@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–6 done; Phase 7 next · Last updated 2026-12-09
+**Status:** Phases 0–7 done; Phase 8 next · Last updated 2026-12-09
 
 ---
 
@@ -239,15 +239,17 @@ Load the `swiftui-pro` and `dataviz` skills first.
 
 ## Phase 7 — Settings window
 
-- [ ] Gear button in the panel opens the settings window (`UI-13`); a SwiftUI `Settings` scene opened with `openSettings`, or a dedicated `Window` scene if `Settings` misbehaves without a Dock icon
-- [ ] The app activates while settings are open so the window can take focus; still no Dock icon (`UI-14`)
-- [ ] Hotkey recorder: `KeyboardShortcuts.Recorder` for `togglePanel`, plus a reset to ⌃⌥⌘W (`UI-15`, T-2)
-- [ ] **Calibrate again** button: runs `calibrateAll()`, shows per-processor progress and the result (new peak or failure), disabled while running (`UI-15a`)
-- [ ] Current calibration per processor (peak W, or "not calibrated")
-- [ ] **Quit So, watt?** button (D-1, `UI-15b`)
-- [ ] **Launch at login** toggle with `SMAppService.mainApp`, off by default; reflects the real status, including when the user removes the login item in System Settings (D-2, `UI-15c`)
+- [x] Gear button in the panel (beside the notch) opens the settings window (`UI-13`): the SwiftUI `Settings` scene, opened with `openSettings` from the panel's hosting view. Verified with a temporary launch hook: a "So, watt? Settings" window opens
+- [x] The app activates (`NSApp.activate()`) before opening settings so the window can take focus, and deactivates when it closes so the previous app gets focus back; still no Dock icon (`UI-14`). macOS only lets an app activate on a user action; confirmed by hand
+- [x] Hotkey recorder: `KeyboardShortcuts.Recorder` for `togglePanel`, plus a reset to ⌃⌥⌘W (`UI-15`, T-2)
+- [x] **Calibrate again** button: runs `calibrateAll()`, shows per-processor progress and the result (new peak or failure), disabled while running (`UI-15a`); text per processor from `CalibrationDetail`, unit tested
+- [x] Current calibration per processor (peak W, "Not calibrated" or "Could not be measured"), refreshed with every report
+- [x] **Quit So, watt?** button (D-1, `UI-15b`)
+- [x] **Launch at login** toggle with `SMAppService.mainApp`, off by default; reflects the real status, including when the user removes the login item in System Settings (D-2, `UI-15c`): refreshed when the window appears and whenever the app becomes active; shows a note while approval is pending
+- [x] Found while checking: window lists name the app by its display name, "So, watt?", not "SoWatt". The earlier "no window while idle" checks (Phases 1 and 4) filtered by the wrong name; redone correctly: 0 windows while idle, on screen or off
+- [x] App version 0.5.0 (MINOR: settings window)
 
-**Done when:** a changed hotkey works immediately and after relaunch; Calibrate again updates the power scales without a restart.
+**Done when:** a changed hotkey works immediately and after relaunch; Calibrate again updates the power scales without a restart. Verified by the owner by hand on 2026-12-10 (gear, hotkey recorder and reset, Calibrate Again with new power scales, launch at login, focus on close, Quit).
 **Commit:** `feat(app): add settings window`
 
 ---

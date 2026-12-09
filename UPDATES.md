@@ -4,6 +4,16 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.5.0 app, WattKit v0.3.1, phase 7 settings window)
+
+- added the settings window as the SwiftUI `Settings` scene, opened from a gear beside the notch with `openSettings` after activating the app; it deactivates on close so focus returns to the previous app
+- settings: hotkey recorder with reset to ⌃⌥⌘W, peak power per processor with live calibration progress, Calibrate Again (disabled while running), Launch at login (`SMAppService`, status refreshed on appear and on activation), Quit
+- the model now exposes the stored calibrations, refreshed with every report
+- verified with a temporary launch hook that `openSettings` works from the panel's `NSHostingView`
+- found: window lists name the app "So, watt?", not "SoWatt"; the earlier "no window while idle" checks used the wrong name and proved nothing; redone: 0 windows while idle
+- 40 app tests pass; the owner checked every setting by hand, including Calibrate Again updating the power scales
+- version bump: app 0.4.0 to 0.5.0 (MINOR - settings window)
+
 ### 2026-12-10 (v0.4.0 app, WattKit v0.3.1, ane under combined sysq load)
 
 - the owner's live check of the graphs passed, except that the ANE graph stays at 0 under `sysq load --cpu --gpu --ane`
