@@ -10,6 +10,9 @@ final class NotchLocator {
 
     private(set) var notches: [Notch] = []
 
+    /// Called after the notches changed because displays changed.
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
+
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
 
     /// Finds the notches and starts following display changes. Call once, at launch.
@@ -18,6 +21,7 @@ final class NotchLocator {
         self.observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.update()
+                self?.onChange?()
             }
         }
     }

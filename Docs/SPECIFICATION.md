@@ -80,7 +80,7 @@ Out of scope:
 
 | Component | Responsibility |
 | --- | --- |
-| `SoWatt` | The notch panel, its triggers, the graphs, the settings window. Built with SwiftUI and Swift Charts (`NF-7`). Consumes readings from `WattKit`. The Xcode project is generated with XcodeGen from `project.yml` |
+| `SoWatt` | The notch panel, its triggers, the graphs, the settings window. Built with SwiftUI; the graphs are SwiftUI paths (`NF-7`). Consumes readings from `WattKit`. The Xcode project is generated with XcodeGen from `project.yml` |
 | `WattKit` | IOReport access, sampling, calibration, data model. Built and tested as a Swift package with `swift test`; `project.yml` references it as a local package |
 | sysq | Separate project. Source of the sampling code, and the load generator for manual tests |
 
@@ -230,7 +230,7 @@ The starting point is sysq's `SysqCore` model. Names may change when the code mo
 | **NF-4** | Keep third-party dependencies to a minimum; prefer system frameworks. The only one in version 1 is [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) (MIT) for the global hotkey and its recorder, used by the app only. `WattKit` has no third-party dependencies |
 | **NF-5** | Licence: MIT, as sysq |
 | **NF-6** | No `powermetrics` (see `DS-1`) |
-| **NF-7** | UI built with SwiftUI; all graphs drawn with Swift Charts. AppKit only where SwiftUI has no API: the borderless panel window at the notch (hosting SwiftUI views), and global pointer and click monitoring. The global hotkey goes through KeyboardShortcuts (`NF-4`) |
+| **NF-7** | UI built with SwiftUI; the graphs are drawn as SwiftUI paths. Swift Charts was the first choice and was replaced: each Swift Charts line graph took about 50 MB of graphics memory, so the open panel used 300–450 MB; the path graphs use a few MB. AppKit only where SwiftUI has no API: the borderless panel window at the notch (hosting SwiftUI views), and global pointer and click monitoring. The global hotkey goes through KeyboardShortcuts (`NF-4`) |
 
 ## 10. Testing and quality
 
@@ -264,7 +264,7 @@ The owner answered the brief's open questions as follows. The requirements above
 | OQ-7 | One CPU pair, or separate E and P pairs? | One pair; each graph draws total, E and P | UI-10 |
 | OQ-8 | Own calibration or sysq's file? | Own file; calibrate automatically on first launch, shown in the panel | WK-10a, UI-16, UI-17 |
 | OQ-9 | How can the user recalibrate by hand? | **Calibrate again** button in the settings window | UI-15a, WK-14 |
-| — | UI framework? | SwiftUI and Swift Charts; AppKit only where SwiftUI has no API | NF-7 |
+| — | UI framework? | SwiftUI and Swift Charts; AppKit only where SwiftUI has no API. Graphs changed to SwiftUI paths on 2026-12-10 for memory (owner decision) | NF-7 |
 | D-1 | How does the user quit? | Quit button in the settings window | UI-15b |
 | D-2 | Launch at login? | Toggle in settings, off by default | UI-15c |
 | D-3 | Hotkey display with several displays? | The display under the pointer | UI-3a |

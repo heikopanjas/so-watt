@@ -29,7 +29,7 @@ Version 1 does not include a command-line tool (sysq remains the CLI) or Mac App
 ## Technology Stack
 
 - **Language:** Swift, Swift 6 language mode (strict concurrency), as in sysq
-- **Framework:** system frameworks only where possible; IOReport (private, `libIOReport.dylib`) and IOKit for counters. SwiftUI for the UI and Swift Charts for every graph; AppKit only where SwiftUI has no API (the borderless notch panel window, global pointer and click monitoring, global hotkey registration)
+- **Framework:** system frameworks only where possible; IOReport (private, `libIOReport.dylib`) and IOKit for counters. SwiftUI for the UI, graphs drawn as SwiftUI paths (`MetricGraph`; do not use Swift Charts: each line graph took about 50 MB of graphics memory); AppKit only where SwiftUI has no API (the borderless notch panel window, global pointer and click monitoring, global hotkey registration)
 - **Platform:** macOS 15 or later, Apple silicon only
 - **Version Control:** Git, hosted at https://github.com/heikopanjas/so-watt; default branch `develop`
 - **Package Manager:** Swift Package Manager for `WattKit`; the `SoWatt` Xcode project is generated with XcodeGen from `project.yml` (the generated `SoWatt.xcodeproj` is gitignored; run `xcodegen generate` after cloning)

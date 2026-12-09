@@ -5,7 +5,7 @@ struct MetricCell: View {
     let title: LocalizedStringKey
     let value: String
     let scale: String?
-    let chart: MetricChart
+    let chart: MetricGraph
 
     var body: some View {
         return VStack(alignment: .leading, spacing: 3) {

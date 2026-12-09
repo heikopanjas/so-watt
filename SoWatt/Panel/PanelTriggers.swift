@@ -78,6 +78,11 @@ struct PanelTriggers {
                     return
                 }
 
+                // A pinned panel ignores leaving, so no timer is started for it (`UI-16a`).
+                guard self.isPinned == false else {
+                    return
+                }
+
                 if pointerEntered == true {
                     if leftAt == nil {
                         self.state = .open(open, pointerEntered: true, leftAt: now)
@@ -110,6 +115,20 @@ struct PanelTriggers {
 
         self.state = .open(notch, pointerEntered: false, leftAt: nil)
         return .open(notch)
+    }
+
+    /// Displays were added, removed, rearranged or changed resolution: the open panel and a pending hover refer to old
+    /// geometry, so the panel closes and hovering starts over.
+    mutating func displaysChanged() -> Action? {
+        switch self.state {
+            case .open:
+                return self.close()
+            case .hovering:
+                self.state = .closed(isArmed: true)
+                return nil
+            case .closed:
+                return nil
+        }
     }
 
     /// Esc closes the panel, also while it is pinned (`UI-11`, `UI-16a`).
@@ -149,12 +168,16 @@ struct PanelTriggers {
                 // The pointer is in the notch, which is part of the panel.
                 self.state = .open(notch, pointerEntered: true, leftAt: nil)
                 return .open(notch)
-            default:
+            case .open(let notch, let pointerEntered, _):
                 guard self.isPinned == false else {
+                    // Pinned after the pointer left: forget the leave, or the passed deadline would fire again at once.
+                    self.state = .open(notch, pointerEntered: pointerEntered, leftAt: nil)
                     return nil
                 }
 
                 return self.close()
+            case .closed:
+                return nil
         }
     }
 

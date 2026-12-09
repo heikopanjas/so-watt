@@ -28,6 +28,9 @@ final class AppModel {
     private let book: CalibrationBook
     private var highestPower: [Processor: Double] = [:]
 
+    /// Set while sampling fails, so a lasting failure is logged once, with its recovery, rather than every second.
+    private var isFailing = false
+
     init(environment: WattKitEnvironment) {
         let book = CalibrationBook(environment: environment)
         self.engine = SamplingEngine(environment: environment, book: book)
@@ -67,8 +70,14 @@ final class AppModel {
         while Task.isCancelled == false {
             do {
                 for try await report in self.engine {
-                    self.history.append(report)
+                    if self.isFailing == true {
+                        self.isFailing = false
+                        Self.logger.notice("Sampling recovered")
+                    }
+
+                    // Scales first, so a new peak is never drawn above the old scale for a frame.
                     await self.updatePowerScales(with: report)
+                    self.history.append(report)
                 }
             }
             catch is CancellationError {
@@ -76,7 +85,13 @@ final class AppModel {
             }
             catch {
                 // One failed IOReport sample must not stop sampling for the rest of the session (`WK-16`).
-                Self.logger.error("Sampling failed, restarting: \(String(describing: error), privacy: .public)")
+                if self.isFailing == false {
+                    self.isFailing = true
+                    Self.logger.error("Sampling failed, retrying every second: \(String(describing: error), privacy: .public)")
+                }
+
+                // An empty report shows the outage as a gap and "–" rather than the last values (`UI-9`).
+                self.history.append(Report(timestamp: .now, processors: [:]))
                 try? await Task.sleep(for: Self.restartDelay)
             }
         }
@@ -87,8 +102,15 @@ final class AppModel {
             let highest = max(self.highestPower[processor] ?? 0, processorReport.powerWatts?.peak ?? 0)
             self.highestPower[processor] = highest
             let calibration = await self.book.calibration(of: processor)
-            self.calibrations[processor] = calibration
-            self.powerScales[processor] = PowerScale.watts(calibratedPeak: calibration?.peakPowerWatts, highestSeen: highest)
+            let scale = PowerScale.watts(calibratedPeak: calibration?.peakPowerWatts, highestSeen: highest)
+            // Assigned only on change: every assignment notifies the views, even with an equal value.
+            if self.calibrations[processor] != calibration {
+                self.calibrations[processor] = calibration
+            }
+
+            if self.powerScales[processor] != scale {
+                self.powerScales[processor] = scale
+            }
         }
     }
 

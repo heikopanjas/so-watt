@@ -1,7 +1,7 @@
 /// The last 60 reports, one per second (`UI-7a`). Appending is O(1); the oldest report drops out once it is full.
 public struct History: Sendable {
     /// Reports kept: 60 seconds at one report per second.
-    public static let capacity = 60
+    static let capacity = 60
 
     private var storage: [Report] = []
 

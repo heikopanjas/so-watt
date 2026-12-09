@@ -5,7 +5,7 @@ public struct ProcessorReport: Sendable, Equatable {
     public let powerWatts: MetricValue?
 
     /// ``powerWatts`` relative to the calibrated peak power, 0–100; `nil` without a calibrated peak.
-    public let powerPercentOfPeak: MetricValue?
+    let powerPercentOfPeak: MetricValue?
 
     /// Reports for the processor's clusters, keyed by cluster name; empty when it has none.
     public let clusters: [String: ProcessorReport]

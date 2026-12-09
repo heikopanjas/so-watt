@@ -49,7 +49,7 @@ public struct ProcessorCalibration: Sendable, Codable, Equatable {
     }
 
     /// The peaks as text, for example `45.20 W (E 5.10 W, P 40.10 W)`, or `unavailable`.
-    public var summary: String {
+    var summary: String {
         let watts = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
         guard let peak = self.peakPowerWatts else {
             return "unavailable"

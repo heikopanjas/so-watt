@@ -4,6 +4,19 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.7.0 app, WattKit v0.4.0, phase 9 review fixes and graphs without Swift Charts)
+
+- the graphs are now SwiftUI paths (`MetricGraph`, `GraphLine`, `GraphDots`, `GraphGeometry`) instead of Swift Charts (owner decision, NF-7)
+- rationale: measured with a probe, each Swift Charts line graph took about 50 MB of graphics memory whatever the mark type (`LineMark`, vectorized `LinePlot`), modifiers or axis type; the open panel used 310–450 MB and kept about 60 MB after closing. The path graphs use 21–24 MB open and closed, with 0 leaks after 30 open/close cycles
+- fixed a busy loop on the main thread: a pinned panel the pointer had left kept a passed deadline and ticked without pause until calibration ended
+- lines break at gaps of more than 1.5 s (sleep, outages); a sampling outage adds an empty report, so it shows as a gap and "–"; a lasting failure is logged once, with its recovery
+- display changes close the panel; Esc is handled only from the panel; clicks in the app's other windows count as outside the panel; a close right after an open no longer leaves the content alive
+- VoiceOver reads each graph's current value; the model notifies views only when values change; versions shown in Settings
+- unused public WattKit API made internal (`powerPercentOfPeak`, `MetricValue.average`, `summary`, `calibrationDuration`, `History.capacity`)
+- README rewritten with a screenshot of the panel window only; `Docs/so-watt-handoff.md` deleted
+- 106 WattKit tests (100 % coverage), hardware tests and 53 app tests pass; `xcodebuild test` does not stop a running Release instance
+- version bump: app 0.6.0 to 0.7.0 (MINOR - fixes and new graph drawing); WattKit 0.3.1 to 0.4.0 (MINOR - narrowed public API, below 1.0)
+
 ### 2026-12-10 (v0.6.0 app, WattKit v0.3.1, phase 8 first launch)
 
 - at launch, if a processor has no calibration entry, the app opens the panel on the main display, pinned, and calibrates the missing processors in a task owned by the app delegate; not when hosting `SoWattTests`

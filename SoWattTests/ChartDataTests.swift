@@ -24,6 +24,12 @@ struct ChartDataTests {
         #expect(points.allSatisfy { $0.isIsolated == false })
     }
 
+    @Test func timeGapBreaksTheLine() {
+        let points = ChartData.segmented(.total, [(Self.date(1), 10), (Self.date(2), 20), (Self.date(40), 30), (Self.date(41), 40)])
+
+        #expect(points.map(\.segment) == [0, 0, 1, 1])
+    }
+
     @Test func loneValueBetweenGapsIsIsolated() {
         let points = ChartData.segmented(.total, [(Self.date(1), nil), (Self.date(2), 5), (Self.date(3), nil), (Self.date(4), nil)])
 

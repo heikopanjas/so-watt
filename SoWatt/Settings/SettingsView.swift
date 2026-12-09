@@ -5,6 +5,8 @@ import WattKit
 
 /// The settings window (`UI-13`–`UI-15c`): the hotkey, calibration, launch at login and quitting.
 struct SettingsView: View {
+    private static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
     let model: AppModel
     @Bindable var loginItem: LoginItem
 
@@ -42,7 +44,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("General") {
+            Section {
                 Toggle("Launch at login", isOn: self.$loginItem.isEnabled)
                 if self.loginItem.needsApproval == true {
                     Text("Approve So, watt? in System Settings › General › Login Items.")
@@ -51,6 +53,12 @@ struct SettingsView: View {
                 Button("Quit So, watt?") {
                     NSApp.terminate(nil)
                 }
+            } header: {
+                Text("General")
+            } footer: {
+                Text("So, watt? \(Self.appVersion) · WattKit \(wattKitVersion)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
         }
         .formStyle(.grouped)

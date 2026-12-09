@@ -30,6 +30,11 @@ final class PanelController {
         KeyboardShortcuts.onKeyUp(for: .togglePanel) { [weak self] in
             self?.hotkeyPressed()
         }
+        self.notchLocator.onChange = { [weak self] in
+            if let self {
+                self.perform(self.triggers.displaysChanged())
+            }
+        }
 
         // Global monitors see events sent to other apps, local monitors those sent to this app's windows. Neither needs
         // Accessibility permission for mouse events.
@@ -47,6 +52,14 @@ final class PanelController {
         }
         self.addLocalMonitor(for: .keyDown) { controller, event in
             return controller.keyDown(event)
+        }
+        // A click in another window of this app, such as Settings, is outside the panel too (`UI-11`).
+        self.addLocalMonitor(for: clickEvents) { controller, event in
+            if event.window !== controller.panel {
+                controller.perform(controller.triggers.clickedOutside())
+            }
+
+            return false
         }
     }
 
@@ -116,9 +129,13 @@ final class PanelController {
         self.perform(self.triggers.hotkeyPressed(notchUnderPointer: notch))
     }
 
-    /// Esc closes the open panel and is consumed; every other key goes on.
+    /// Esc in the panel closes it and is consumed; every other key, and Esc in other windows such as Settings, goes on.
     private func keyDown(_ event: NSEvent) -> Bool {
         guard event.keyCode == Self.escapeKeyCode else {
+            return false
+        }
+
+        guard event.window === self.panel else {
             return false
         }
 
@@ -149,9 +166,12 @@ final class PanelController {
         self.panel.setFrame(PanelGeometry.frame(for: notch), display: true)
         self.panel.orderFrontRegardless()
         self.panel.makeKey()
-        // Expand on the next turn of the run loop, so the view first renders at notch size and then grows from it.
+        // Expand on the next turn of the run loop, so the view first renders at notch size and then grows from it. A close in
+        // between wins, so a hidden window never keeps its content alive.
         Task {
-            self.presentation.isExpanded = true
+            if self.triggers.openNotch != nil {
+                self.presentation.isExpanded = true
+            }
         }
     }
 

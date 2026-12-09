@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–7 done; Phase 8 built and verified, look and feel to check by hand · Last updated 2026-12-09
+**Status:** Phases 0–8 done; Phase 9 in progress (hands-on checks and the hour-long measurement open) · Last updated 2026-12-09
 
 ---
 
@@ -271,13 +271,13 @@ Load the `swiftui-pro` and `dataviz` skills first.
 ## Phase 9 — Verification and release readiness
 
 - [ ] Manual check of every `UI-*` requirement on the built-in display and an external display, with `sysq load --cpu`, `--gpu` and `--ane` (`QA-5`). Run `--ane` without `--cpu`: sysq's combined load does not reach the ANE (found in Phase 6)
-- [ ] Idle cost: measure the app's CPU use with the panel closed over several minutes and record the number in `UPDATES.md` (continuous sampling, `WK-16`)
-- [ ] Memory stays flat over an hour (history is bounded, `UI-7a`)
+- [ ] Idle cost: measure the app's CPU use with the panel closed over several minutes and record the number in `UPDATES.md` (continuous sampling, `WK-16`). Measured about 4 % of one core in Phase 4.3; the final hour-long measurement of the 1.0 build is running
+- [ ] Memory stays flat over an hour (history is bounded, `UI-7a`). Found on the way: with Swift Charts the open panel used 310–450 MB of graphics memory (about 50 MB per line graph, independent of mark type, modifiers or axis type) and kept about 60 MB after closing. The owner chose SwiftUI paths instead (NF-7): 21–24 MB open and closed, 0 leaks after 30 open/close cycles (`leaks`). Final hour-long measurement running
 - [ ] Sleep and wake, display connect and disconnect, and Space or full-screen changes don't break sampling, the hotkey or the panel position
-- [ ] `Scripts/coverage.sh` at 100 %; `WATTKIT_HARDWARE_TESTS=1 swift test` passes; `xcodebuild -scheme SoWatt test` passes
-- [ ] `swift-format` over all sources; `/code-review` on the full diff
-- [ ] README: screenshot, build steps, how calibration works, sysq credit
-- [ ] Delete `Docs/so-watt-handoff.md`; it was replaced by the specification
+- [x] `Scripts/coverage.sh` at 100 % (106 tests); `WATTKIT_HARDWARE_TESTS=1 swift test` passes; `xcodebuild -scheme SoWatt test` passes (53 tests)
+- [x] `swift-format` over all sources; full code review (independent agent). Fixed: busy loop on the main thread while the panel was pinned after the pointer left (high); lines bridging sleep and outages, outages now show as gaps and "–"; display changes close the panel; VoiceOver values for each graph; Esc only from the panel, clicks in Settings count as outside; show/hide race; model writes only on change, scale before history; a lasting sampling failure logs once; unused public WattKit API made internal; versions shown in Settings
+- [x] README: screenshot (panel window only, nothing else from the screen), use, calibration, build steps, how it works, sysq and KeyboardShortcuts credits
+- [x] Delete `Docs/so-watt-handoff.md`; it was replaced by the specification
 - [ ] App version 1.0.0 in `project.yml` once every item above is checked; `wattKitVersion` 1.0.0 as well
 
 **Done when:** every item in this plan is checked.

@@ -21,7 +21,7 @@ public struct WattKitEnvironment: Sendable {
     let calibrationURL: URL
 
     /// How long calibration loads each processor.
-    public let calibrationDuration: Duration
+    let calibrationDuration: Duration
 
     /// Time between two IOReport samples, while monitoring and during calibration.
     let sampleInterval: Duration

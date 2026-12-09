@@ -189,4 +189,36 @@ struct PanelTriggersTests {
 
         #expect(triggers.clickedOutside() == .close)
     }
+
+    @Test func pinnedPanelStartsNoLeaveTimer() {
+        var triggers = PanelTriggers()
+        _ = triggers.openPinned(on: Self.builtIn)
+        triggers.pointerMoved(over: nil, isInsidePanel: true, at: Self.at(0))
+        triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(100))
+
+        #expect(triggers.deadline == nil)
+    }
+
+    @Test func tickWhilePinnedClearsAPassedDeadline() {
+        var triggers = Self.openedByHover()
+        triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(2000))
+        _ = triggers.openPinned(on: Self.builtIn)
+
+        #expect(triggers.tick(at: Self.at(2300)) == nil)
+        // A deadline left in the past would make the controller tick again at once, over and over.
+        #expect(triggers.deadline == nil)
+        #expect(triggers.openNotch == Self.builtIn)
+    }
+
+    @Test func displayChangeClosesThePanelAndResetsHovering() {
+        var open = Self.openedByHover()
+        var hovering = PanelTriggers()
+        var closed = PanelTriggers()
+        hovering.pointerMoved(over: Self.builtIn, isInsidePanel: false, at: Self.at(0))
+
+        #expect(open.displaysChanged() == .close)
+        #expect(hovering.displaysChanged() == nil)
+        #expect(hovering.deadline == nil)
+        #expect(closed.displaysChanged() == nil)
+    }
 }

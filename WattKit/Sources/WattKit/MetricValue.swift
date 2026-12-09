@@ -3,7 +3,7 @@
 /// Showing the peak keeps short bursts visible that the average would smooth away.
 public struct MetricValue: Sendable, Equatable {
     public let peak: Double
-    public let average: Double
+    let average: Double
 
     public init(peak: Double, average: Double) {
         self.peak = peak

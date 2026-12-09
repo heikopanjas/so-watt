@@ -3,6 +3,10 @@ import WattKit
 
 /// Turns the history into what one graph draws.
 enum ChartData {
+    /// Reports come once per second; a longer gap between two of them (sleep, a sampling outage) breaks the line rather
+    /// than bridging it with a slope (`UI-9`).
+    static let maximumGap: TimeInterval = 1.5
+
     /// The points of `processor`'s `metric` graph, for each of `series`, oldest first.
     static func points(of metric: Metric, for processor: Processor, series: [ChartSeries], in reports: [Report]) -> [ChartPoint] {
         return series.flatMap { line in
@@ -19,11 +23,19 @@ enum ChartData {
         return Self.value(of: metric, for: processor, series: .total, in: report)
     }
 
-    /// Splits `values` into segments at each missing value and drops the missing values themselves.
+    /// Splits `values` into segments at each missing value and each gap longer than ``maximumGap``, and drops the missing
+    /// values themselves.
     static func segmented(_ series: ChartSeries, _ values: [(date: Date, value: Double?)]) -> [ChartPoint] {
         var segments: [[(date: Date, value: Double)]] = []
         var current: [(date: Date, value: Double)] = []
         for entry in values {
+            if let previous = current.last {
+                if entry.date.timeIntervalSince(previous.date) > Self.maximumGap {
+                    segments.append(current)
+                    current = []
+                }
+            }
+
             if let value = entry.value {
                 current.append((entry.date, value))
                 continue
