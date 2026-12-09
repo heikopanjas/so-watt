@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0–4 done; Phase 5 next · Last updated 2026-12-09
+**Status:** Phases 0–5 done; Phase 6 next · Last updated 2026-12-09
 
 ---
 
@@ -187,30 +187,32 @@ The app used about 25 % of one core while idle (Release build, M3 Max), and so d
 
 ### 5.1 Panel window (`UI-6`, `NF-7`)
 
-- [ ] `NotchPanel`: borderless `NSPanel` (non-activating, can become key, level above the menu bar, joins all Spaces including full-screen apps, transparent background, no shadow) hosting SwiftUI through `NSHostingView`
-- [ ] `NotchShape`: SwiftUI `Shape` with the notch's black fill and rounded lower corners; animatable width and height so the panel grows out of the notch
-- [ ] Open animation from notch size to panel size; reverse on close; the window is ordered out after closing so nothing is drawn (`UI-2`)
+- [x] `NotchPanel`: borderless `NSPanel` (non-activating, can become key, level above the menu bar, joins all Spaces including full-screen apps, transparent background, no shadow) hosting SwiftUI through `NSHostingView`
+- [x] Notch shape: SwiftUI's `UnevenRoundedRectangle` with rounded lower corners, filled black, its frame animated from notch size to panel size (no custom `Shape` needed); `NotchPanelView`
+- [x] Open animation from notch size to panel size (spring, 0.35 s); reverse on close; the window is ordered out after closing so nothing is drawn (`UI-2`). With Reduce Motion the panel fades instead of growing
 
 ### 5.2 Opening (`UI-3`–`UI-5`)
 
-- [ ] Hotkey: `KeyboardShortcuts.Name("togglePanel")` with default ⌃⌥⌘W; `onKeyUp` toggles the panel; the library re-registers when the user changes it (T-2)
-- [ ] `HoverTrigger`: pointer inside a notch rectangle for more than 1 s opens the panel on that display; leaving earlier cancels (`UI-5`)
-- [ ] Hotkey opens the panel on the display under the pointer (D-3, `UI-3a`)
+- [x] Hotkey: `KeyboardShortcuts.Name("togglePanel")` with default ⌃⌥⌘W; `onKeyUp` toggles the panel; the library re-registers when the user changes it (T-2)
+- [x] Hover: pointer inside a notch rectangle for more than 1 s opens the panel on that display; leaving earlier cancels (`UI-5`)
+- [x] Hotkey opens the panel on the display under the pointer (D-3, `UI-3a`)
 
 ### 5.3 Closing (`UI-11`, `UI-12`)
 
-- [ ] Pointer leaves the panel → close after a short grace period (start with 300 ms; tune by hand)
-- [ ] Esc → close (panel is key window while open)
-- [ ] Click outside the panel → close
-- [ ] Hotkey while open → close
-- [ ] Focus returns to the previously active app after closing
-- [ ] During first-launch calibration, pointer-leave and click-outside don't close the panel; Esc and the hotkey still do (D-4, `UI-16a`)
+- [x] Pointer leaves the panel → close after a short grace period (300 ms; tune by hand). Applies once the pointer has been inside, so a panel opened with the hotkey stays open while the pointer is elsewhere
+- [x] Esc → close (panel is key window while open)
+- [x] Click outside the panel → close
+- [x] Hotkey while open → close
+- [x] Focus returns to the previously active app after closing: the panel is non-activating, so the other app stays active (confirmed by hand)
+- [x] During first-launch calibration, pointer-leave and click-outside don't close the panel; Esc and the hotkey still do (D-4, `UI-16a`): `PanelTriggers.isPinned`, set in Phase 8
+- [x] After closing, resting in the notch reopens the panel only once the pointer has left the notch
 
 ### 5.4 Tests (T-6)
 
-- [ ] Unit tests for the hover dwell and close-rule state machine with an injected clock
+- [x] Unit tests for the hover dwell and close-rule state machine with explicit instants (`PanelTriggersTests`, `PanelGeometryTests`)
+- [x] App version 0.3.0 (MINOR: the panel)
 
-**Done when:** every open and close path works by hand on the built-in display and an external display, including over a full-screen app.
+**Done when:** every open and close path works by hand on the built-in display and an external display, including over a full-screen app. Verified by the owner by hand on 2026-12-10 (this terminal may neither send keystrokes nor post mouse events). An external display is still to be checked in Phase 9.
 **Commit:** `feat(app): add notch panel with hotkey and hover`
 
 ---

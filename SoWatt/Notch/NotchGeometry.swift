@@ -39,7 +39,7 @@ enum NotchGeometry {
             if let leftAreaWidth {
                 if let rightAreaWidth {
                     let rect = CGRect(x: frame.minX + leftAreaWidth, y: frame.maxY - safeAreaTop, width: frame.width - leftAreaWidth - rightAreaWidth, height: safeAreaTop)
-                    return Notch(displayID: displayID, rect: rect, isVirtual: false)
+                    return Notch(displayID: displayID, screenFrame: frame, rect: rect, isVirtual: false)
                 }
             }
         }
@@ -50,6 +50,6 @@ enum NotchGeometry {
         }
 
         let rect = CGRect(x: frame.midX - Self.virtualNotchWidth / 2, y: frame.maxY - height, width: Self.virtualNotchWidth, height: height)
-        return Notch(displayID: displayID, rect: rect, isVirtual: true)
+        return Notch(displayID: displayID, screenFrame: frame, rect: rect, isVirtual: true)
     }
 }

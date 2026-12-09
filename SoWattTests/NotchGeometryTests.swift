@@ -15,7 +15,7 @@ struct NotchGeometryTests {
             displayID: 1, frame: Self.builtIn, visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 950), safeAreaTop: 32, leftAreaWidth: 662, rightAreaWidth: 662,
             menuBarThickness: 24)
 
-        #expect(notch == Notch(displayID: 1, rect: CGRect(x: 662, y: 950, width: 188, height: 32), isVirtual: false))
+        #expect(notch == Notch(displayID: 1, screenFrame: Self.builtIn, rect: CGRect(x: 662, y: 950, width: 188, height: 32), isVirtual: false))
     }
 
     @Test func displayWithoutNotchGetsVirtualNotchAtTopCentre() {
@@ -23,7 +23,7 @@ struct NotchGeometryTests {
             displayID: 2, frame: Self.external, visibleFrame: CGRect(x: 1512, y: 0, width: 2560, height: 1415), safeAreaTop: 0, leftAreaWidth: nil, rightAreaWidth: nil,
             menuBarThickness: 24)
 
-        #expect(notch == Notch(displayID: 2, rect: CGRect(x: 2692, y: 1415, width: 200, height: 25), isVirtual: true))
+        #expect(notch == Notch(displayID: 2, screenFrame: Self.external, rect: CGRect(x: 2692, y: 1415, width: 200, height: 25), isVirtual: true))
     }
 
     @Test func hiddenMenuBarUsesTheMenuBarThickness() {

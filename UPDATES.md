@@ -4,6 +4,15 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-10 (v0.3.0 app, WattKit v0.3.1, phase 5 notch panel)
+
+- added the notch panel: `NotchPanel` (borderless, non-activating, above the menu bar on every Space), `NotchPanelView` (black `UnevenRoundedRectangle` growing out of the notch; fades instead with Reduce Motion), `PanelController`
+- all open and close rules live in `PanelTriggers`, a state machine without windows or clocks: hover 1 s, hotkey toggle on the display under the pointer, leave with 300 ms grace (only once the pointer has been inside), Esc, click outside, pinned mode for first-launch calibration, no reopening until the pointer has left the notch
+- hotkey via KeyboardShortcuts `togglePanel` (⌃⌥⌘W, `initial:`; `default:` is deprecated in 3.x); pointer and clicks via NSEvent global and local monitors
+- `Notch` now carries its display frame, for choosing the display under the pointer
+- 27 app tests pass; the owner checked every open and close path by hand (this terminal has no Accessibility permission to send keys or mouse events); an external display is still to be checked in phase 9
+- version bump: app 0.2.0 to 0.3.0 (MINOR - the panel)
+
 ### 2026-12-09 (v0.2.0 app, WattKit v0.3.1, sampling cost, 23:30)
 
 - subscriptions now include only the channels the samplers read (34 instead of about 920 per sample); each sampler declares them with `reads(group:subgroup:name:)`
