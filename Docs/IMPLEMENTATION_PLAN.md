@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0 and 1 done (one Phase 1 item blocked: GitHub description); Phase 2 next · Last updated 2026-12-09
+**Status:** Phases 0 and 1 done; Phase 2 next · Last updated 2026-12-09
 
 ---
 
@@ -69,7 +69,7 @@ Writing this plan surfaced decisions the specification did not cover. The owner 
 - [x] `Scripts/coverage.sh`: port sysq's gate, pointed at `WattKit/`, ignoring `Tests/` and `.build/`, unsetting `WATTKIT_HARDWARE_TESTS`
 - [x] `LICENSE`: MIT (`NF-5`)
 - [x] `README.md`: title `So, watt?`, subtitle "So, watt? — CPU, GPU & ANE power in your notch" (`NM-1`), requirements, build steps (`brew install xcodegen`, `xcodegen generate`, build in Xcode)
-- [ ] Set the GitHub repository description to the same subtitle (`NM-1`). Blocked: the repository has no GitHub remote yet; do it when the remote is created
+- [x] Set the GitHub repository description to the same subtitle (`NM-1`) on https://github.com/heikopanjas/so-watt
 
 **Done when** (verified 2026-12-09): `swift build` and `swift test` pass in `WattKit/`; `xcodegen generate` then `xcodebuild -scheme SoWatt build` and `xcodebuild -scheme SoWatt test` succeed; the built app launches with no Dock icon and no window.
 **Commit:** `chore: scaffold SoWatt app and WattKit package`

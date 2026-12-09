@@ -4,6 +4,13 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.1.0, github remote, 20:00)
+
+- remote repository https://github.com/heikopanjas/so-watt created by the owner; default branch `develop`
+- set the repository description to the required subtitle, completing phase 1 (NM-1)
+- rationale: phase 1 item that was blocked on the missing remote
+- version bump: none (documentation only)
+
 ### 2026-12-09 (v0.1.0, phase 1 scaffolding, 19:00)
 
 - added the `WattKit` package (tools 6.0, macOS 15, Swift 6 mode) with the `CIOReport` module copied from sysq and `wattKitVersion` 0.1.0
