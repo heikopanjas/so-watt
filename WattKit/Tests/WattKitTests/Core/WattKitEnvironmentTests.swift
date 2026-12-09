@@ -12,6 +12,7 @@ struct WattKitEnvironmentTests {
         #expect(live.sampleInterval == .milliseconds(250))
         #expect(live.makeIOReportAPI() is LiveIOReport)
         #expect(live.makeLoadGenerator(.gpu) is GPULoadGenerator)
+        #expect(live.makeSystemAPI() is LiveSystem)
         #expect(live.chipName() == SystemInfo.chipName())
     }
 }

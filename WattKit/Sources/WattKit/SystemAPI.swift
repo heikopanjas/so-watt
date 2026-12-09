@@ -1,0 +1,39 @@
+import Foundation
+
+/// The system calls behind the memory, network and disk sensors (`DS-2`), so tests can replace them with fakes.
+///
+/// ``LiveSystem`` forwards each call and returns its raw result; every decision lives in the code that uses it (`DM-1`).
+/// I/O Registry entries are plain handles: each one returned by ``ioService(bsdName:)`` or ``ioParent(of:)`` must be
+/// released with ``ioRelease(_:)``.
+protocol SystemAPI {
+    /// `host_statistics64` with `HOST_VM_INFO64`.
+    func virtualMemoryPages() -> SystemCallResult<VirtualMemoryPages>
+
+    /// `sysctlbyname` for an integer value.
+    func sysctlInteger(_ name: String) -> SystemCallResult<Int64>
+
+    /// `sysctl` `NET_RT_IFLIST2`: one message per interface and address, interface messages with 64-bit counters.
+    func interfaceList() -> SystemCallResult<[UInt8]>
+
+    /// Every entry of `getifaddrs`.
+    func interfaceAddresses() -> [InterfaceAddress]
+
+    /// SystemConfiguration's hardware ports.
+    func hardwarePorts() -> [HardwarePort]
+
+    /// `getfsstat` with `MNT_NOWAIT`: every mounted file system, without asking any volume, so it never blocks.
+    func mountedFileSystems() -> [MountedFileSystem]
+
+    /// A volume's name and space. Asks the volume, so call it only for local volumes.
+    func volumeCapacity(of url: URL) -> VolumeCapacity
+
+    /// The I/O Registry entry for a BSD device name such as `disk3s1`; 0 when there is none.
+    func ioService(bsdName: String) -> UInt32
+
+    /// The entry's parent in the service plane; 0 when there is none.
+    func ioParent(of entry: UInt32) -> UInt32
+
+    func ioConforms(_ entry: UInt32, to className: String) -> Bool
+    func ioProperty(_ key: String, of entry: UInt32) -> Any?
+    func ioRelease(_ entry: UInt32) -> Void
+}

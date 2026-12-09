@@ -13,7 +13,8 @@ extension WattKitEnvironment {
         ioReport: @escaping @Sendable () -> any IOReportAPI = { return FakeIOReport.underLoad() },
         loadFails: Bool = false,
         loadRuns: LoadRunCounter = LoadRunCounter(),
-        calibrationDuration: Duration = .milliseconds(5)
+        calibrationDuration: Duration = .milliseconds(5),
+        system: @escaping @Sendable () -> any SystemAPI = { return FakeSystem.typical() }
     ) -> WattKitEnvironment {
         return WattKitEnvironment(
             makeIOReportAPI: ioReport,
@@ -21,6 +22,7 @@ extension WattKitEnvironment {
                 loadRuns.increment()
                 return FakeLoadGenerator(fails: loadFails)
             },
+            makeSystemAPI: system,
             chipName: { return Self.fakeChip },
             calibrationURL: calibrationURL,
             calibrationDuration: calibrationDuration,

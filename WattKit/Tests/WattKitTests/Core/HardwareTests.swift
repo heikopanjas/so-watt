@@ -42,6 +42,7 @@ struct HardwareTests {
         let environment = WattKitEnvironment(
             makeIOReportAPI: live.makeIOReportAPI,
             makeLoadGenerator: live.makeLoadGenerator,
+            makeSystemAPI: live.makeSystemAPI,
             chipName: live.chipName,
             calibrationURL: .temporaryCalibrationFile(),
             calibrationDuration: live.calibrationDuration,
@@ -57,5 +58,41 @@ struct HardwareTests {
         #expect(report.gpu?.utilizationPercent != nil)
         #expect(report.gpu?.powerWatts != nil)
         #expect(report.ane?.utilizationPercent != nil)
+    }
+
+    /// The system sensors against what macOS's own tools report.
+    @Test func systemSensorsMatchTheSystemTools() throws {
+        let sampler = SystemSampler(api: LiveSystem())
+        let reading = sampler.sample(at: .now)
+
+        let memory = try #require(reading.memory)
+        #expect(memory.totalBytes == ProcessInfo.processInfo.physicalMemory)
+        #expect(memory.usedPercent > 1)
+        #expect(memory.usedPercent <= 100)
+        #expect(memory.pressure != nil)
+
+        let builtIn = try #require(reading.disks.first)
+        #expect(builtIn.usedBytes != nil)
+        #expect(builtIn.totalBytes != nil)
+
+        // Byte counters against `netstat -ibn` for every listed interface; traffic between the two reads is small. Apps get
+        // the counters in 1 KiB steps (netstat sees exact values), so ours may be up to 1 KiB lower.
+        let output = Pipe()
+        let netstat = Process()
+        netstat.executableURL = URL(filePath: "/usr/sbin/netstat")
+        netstat.arguments = ["-ibn"]
+        netstat.standardOutput = output
+        try netstat.run()
+        netstat.waitUntilExit()
+        let lines = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).split(separator: "\n")
+        let counters = try #require(InterfaceCounterParser.counters(in: LiveSystem().interfaceList()))
+        let interfaces = InterfaceSelection.select(ports: LiveSystem().hardwarePorts(), addresses: LiveSystem().interfaceAddresses())
+        for interface in interfaces {
+            let fields = try #require(lines.first { $0.hasPrefix(interface.bsdName + " ") && $0.contains("<Link#") }).split(separator: " ")
+            let received = try #require(UInt64(fields[fields.count - 5]))
+            let measured = try #require(counters[interface.index]).received
+            #expect(measured + 1024 > received)
+            #expect(measured < received + 50_000_000)
+        }
     }
 }

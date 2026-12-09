@@ -7,6 +7,7 @@ public struct WattKitEnvironment: Sendable {
     public static let live = WattKitEnvironment(
         makeIOReportAPI: { return LiveIOReport() },
         makeLoadGenerator: { processor in return processor.makeLoadGenerator() },
+        makeSystemAPI: { return LiveSystem() },
         chipName: { return SystemInfo.chipName() },
         calibrationURL: URL.applicationSupportDirectory.appending(path: "SoWatt/calibration.json"),
         calibrationDuration: .seconds(10),
@@ -15,6 +16,9 @@ public struct WattKitEnvironment: Sendable {
 
     let makeIOReportAPI: @Sendable () -> any IOReportAPI
     let makeLoadGenerator: @Sendable (Processor) -> any LoadGenerator
+
+    /// Memory, network and disk access for the system sensors (`DS-2`).
+    let makeSystemAPI: @Sendable () -> any SystemAPI
     let chipName: @Sendable () -> String
 
     /// Where the per-chip calibration is stored.
@@ -29,6 +33,7 @@ public struct WattKitEnvironment: Sendable {
     init(
         makeIOReportAPI: @escaping @Sendable () -> any IOReportAPI,
         makeLoadGenerator: @escaping @Sendable (Processor) -> any LoadGenerator,
+        makeSystemAPI: @escaping @Sendable () -> any SystemAPI,
         chipName: @escaping @Sendable () -> String,
         calibrationURL: URL,
         calibrationDuration: Duration,
@@ -36,6 +41,7 @@ public struct WattKitEnvironment: Sendable {
     ) {
         self.makeIOReportAPI = makeIOReportAPI
         self.makeLoadGenerator = makeLoadGenerator
+        self.makeSystemAPI = makeSystemAPI
         self.chipName = chipName
         self.calibrationURL = calibrationURL
         self.calibrationDuration = calibrationDuration

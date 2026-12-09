@@ -25,12 +25,14 @@ public struct SamplingEngine: AsyncSequence, Sendable {
         private let environment: WattKitEnvironment
         private let book: CalibrationBook
         private let samplers: [any ProcessorSampler]
+        private let system: SystemSampler
         private var poller: ChannelPoller?
 
         init(environment: WattKitEnvironment, book: CalibrationBook) {
             self.environment = environment
             self.book = book
             self.samplers = Processor.allCases.map { $0.makeSampler(aneStrategy: .maximum) }
+            self.system = SystemSampler(api: environment.makeSystemAPI())
         }
 
         /// Takes the next four samples and returns their report; never `nil`. Missing counters are unavailable values
@@ -47,8 +49,10 @@ public struct SamplingEngine: AsyncSequence, Sendable {
 
             self.poller = poller
             let measured = readings.mapValues(ProcessorReport.init(readings:))
+            let system = self.system.sample(at: ContinuousClock.now)
             let date = Date()
-            return Report(timestamp: date, processors: await self.book.calibrated(measured, at: date))
+            return Report(
+                timestamp: date, processors: await self.book.calibrated(measured, at: date), memory: system.memory, interfaces: system.interfaces, disks: system.disks)
         }
 
         /// Subscribes on the first report rather than at creation, so a missing IOReport group surfaces as a thrown error.

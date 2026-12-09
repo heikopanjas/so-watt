@@ -1,2 +1,2 @@
 /// The WattKit version. Bump it with every change to WattKit (see Semantic Versioning in `AGENTS.md`).
-public let wattKitVersion = "0.4.0"
+public let wattKitVersion = "0.5.0"

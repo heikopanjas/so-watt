@@ -17,6 +17,9 @@ struct SamplingEngineTests {
         #expect(Set(report.cpu?.clusters.keys ?? [:].keys) == ["E", "P"])
         #expect(report.gpu?.powerWatts != nil)
         #expect(report.ane?.utilizationPercent != nil)
+        #expect(report.memory?.pressure == .normal)
+        #expect(report.interfaces.map(\.id) == ["en0"])
+        #expect(report.disks.map(\.id) == ["disk0"])
     }
 
     @Test func keepsSamplingAcrossReports() async throws {
