@@ -13,7 +13,7 @@ let package = Package(
     targets: [
         .systemLibrary(name: "CIOReport", path: "Sources/CIOReport"),
         .target(name: "WattKit", dependencies: ["CIOReport"]),
-        .testTarget(name: "WattKitTests", dependencies: ["WattKit"])
+        .testTarget(name: "WattKitTests", dependencies: ["WattKit"], resources: [.copy("Fixtures")])
     ],
     swiftLanguageModes: [.v6]
 )

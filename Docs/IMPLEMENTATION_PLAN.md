@@ -9,7 +9,7 @@ Version 1 of So, watt?, as specified in `Docs/SPECIFICATION.md`, built in phases
 - Each phase ends with a **Done when** list and a commit proposal. Nothing is committed without the owner's confirmation (`AGENTS.md`).
 - If an item turns out wrong or incomplete, change the plan in the same change and log why in `UPDATES.md`.
 
-**Status:** Phases 0 and 1 done; Phase 2 next · Last updated 2026-12-09
+**Status:** Phases 0–2 done; Phase 3 next · Last updated 2026-12-09
 
 ---
 
@@ -88,25 +88,26 @@ Source: `../sysq/Sources/SysqCore`, `../sysq/Sources/CIOReport`, `../sysq/Tests/
 | `IOReportAPI`, `LiveIOReport`, `IOReportSubscription`, `IOReportError`, `ChannelSample`, `ChannelValue`, `ChannelMath`, `ChannelPoller`, `StateResidency` | Copy (IOReport access, `DM-1`, `WK-7`, `WK-8`) |
 | `Processor`, `ProcessorSampler`, `CPUSampler`, `GPUSampler`, `ANESampler`, `ANEUtilizationStrategy` | Copy (`WK-1`, `WK-2`, `WK-5`, `WK-10`, `DS-1`) |
 | `ProcessorReading`, `MetricValue`, `ProcessorReport` | Copy (`WK-6`, `WK-9`) |
-| `Report` | Adapt: keep `timestamp` and the three processor reports; drop `schemaVersion` and the JSON line-format notes (no CLI output) |
+| `Report` | Adapt: keep `timestamp` and the three processor reports; drop `schemaVersion`, `Codable` and the JSON encoder/decoder (no CLI output). `ProcessorReport` and `MetricValue` lose `Codable` for the same reason |
 | `Report+Text` | Drop (CLI text output) |
 | `Calibration`, `ProcessorCalibration`, `CalibrationStore`, `CalibrationError`, `PowerCalibrator` | Copy (`WK-11`–`WK-15`) |
 | `LoadGenerator`, `CPULoadGenerator`, `GPULoadGenerator`, `GPULoadError`, `ANELoadGenerator`, `ANELoadError`, `ImageClassifier`, `VisionImageClassifier` | Copy (`WK-3`) |
 | `SystemInfo`, `Unwrap` | Copy |
 | `Version` | Replaced by `wattKitVersion` from Phase 1 (T-8) |
 
-- [ ] Copy the files from the table; rename "sysq" in doc comments and error messages to WattKit or So, watt? where they describe this product
-- [ ] Make the API `public` only where the app needs it
-- [ ] Keep sysq's rule: no default argument values in `WattKit/Sources` (coverage gate)
+- [x] Copy the files from the table; rename "sysq" in doc comments and error messages to WattKit or So, watt? where they describe this product (the GPU kernel is now `wattKitLoad`; fixture comments keep `sysq dump`, which recorded them)
+- [ ] ~~Make the API `public` only where the app needs it~~ Moved to Phase 3.4: the app-facing API (engine, history, calibration coordinator) only exists after Phase 3, so the API is narrowed once, there
+- [x] Keep sysq's rule: no default argument values in `WattKit/Sources` (coverage gate)
 
 ### 2.2 Tests
 
-- [ ] Copy `Tests/SysqTests/Core/*` except tests for dropped files; copy `Support/` (`FakeIOReport`, `FakeImageClassifier`, `FakeLoadGenerator`, `Fixture`, `MLComputeDevice+NeuralEngine`, `Tag+Hardware`) and `Fixtures/` (`m3max-macos15-idle.json`, `m3max-macos15-load.json`)
-- [ ] Drop `Commands/` tests and `OutputRecorder`, `CommandEnvironment+Fake` (CLI only)
-- [ ] Switch the hardware suite to `WATTKIT_HARDWARE_TESTS` (T-7)
-- [ ] Adapt `ReportTests` to the reduced `Report`
+- [x] Copy `Tests/SysqTests/Core/*` except tests for dropped files; copy `Support/` (`FakeIOReport`, `FakeImageClassifier`, `FakeLoadGenerator`, `Fixture`, `MLComputeDevice+NeuralEngine`, `Tag+Hardware`) and `Fixtures/` (`m3max-macos15-idle.json`, `m3max-macos15-load.json`)
+- [x] Drop `Commands/` tests and `OutputRecorder`, `CommandEnvironment+Fake` (CLI only); its `URL` and `ProcessorCalibration` test helpers moved to `Support/URL+CalibrationFile.swift` and `Support/ProcessorCalibration+Peaks.swift`
+- [x] Switch the hardware suite to `WATTKIT_HARDWARE_TESTS` (T-7)
+- [x] Adapt `ReportTests` to the reduced `Report`
+- [x] Bump `wattKitVersion` to 0.2.0 (MINOR: new public API)
 
-**Done when:** `Scripts/coverage.sh` passes at 100 % lines, functions and regions; `WATTKIT_HARDWARE_TESTS=1 swift test` passes on this Mac.
+**Done when** (verified 2026-12-09): `Scripts/coverage.sh` passes at 100 % lines, functions and regions (74 tests; 754 lines, 169 functions, 309 regions); `WATTKIT_HARDWARE_TESTS=1 swift test` passes on this Mac (M3 Max, macOS 15.8).
 **Commit:** `feat(wattkit): port sampling code from sysq`
 
 ---
@@ -138,6 +139,10 @@ sysq's sampling loop and first-run calibration live in the CLI (`../sysq/Sources
 - [ ] Progress events (`AsyncStream`): processor started, processor finished (peak or failure), all done. The UI shows these in the panel and the settings window
 - [ ] Only one calibration runs at a time; a second request while one runs is ignored
 - [ ] Sampling continues during calibration
+
+### 3.4 Public API
+
+- [ ] Narrow `WattKit`'s `public` declarations (132 after the port) to what the app uses: `Report`, `ProcessorReport`, `MetricValue`, `Processor`, the engine, `History` and the calibration coordinator with its progress events. Tests switch to `@testable import WattKit` (moved from Phase 2)
 
 **Done when:** coverage gate at 100 % including the new types; a hardware test runs the engine for a few seconds and receives reports with available CPU and GPU values.
 **Commit:** `feat(wattkit): add sampling engine, history, calibration`

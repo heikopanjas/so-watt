@@ -4,6 +4,17 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.1.0 app, WattKit v0.2.0, phase 2 sysq port, 21:00)
+
+- ported sysq's `SysqCore` sampling, calibration and load generation into `WattKit`, with its tests, fakes and M3 Max fixtures
+- removed sysq's JSON output support (`Codable`, `schemaVersion`, encoder/decoder) from `Report`, `ProcessorReport` and `MetricValue`; the calibration file keeps `Codable`
+- dropped `Report+Text` (CLI text output) and the CLI command tests
+- renamed product references from sysq to WattKit, including the Metal kernel (`wattKitLoad`)
+- coverage gate at 100 % (74 tests); hardware tests pass on M3 Max with `WATTKIT_HARDWARE_TESTS=1`
+- moved "narrow the public API" from phase 2 to phase 3.4
+- rationale: the app-facing API only exists after phase 3, so the public surface is narrowed once
+- version bump: WattKit 0.1.0 to 0.2.0 (MINOR - new public API); app unchanged at 0.1.0
+
 ### 2026-12-09 (v0.1.0, github remote, 20:00)
 
 - remote repository https://github.com/heikopanjas/so-watt created by the owner; default branch `develop`
