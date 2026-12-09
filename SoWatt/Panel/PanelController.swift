@@ -169,7 +169,7 @@ final class PanelController {
     private func show(on notch: Notch) -> Void {
         self.presentation.isExpanded = false
         self.presentation.notchSize = notch.rect.size
-        self.presentation.expandedSize = PanelLayout.size(notchHeight: notch.rect.height, rows: self.model.rows)
+        self.presentation.expandedSize = PanelLayout.size(notchHeight: notch.rect.height, processors: self.model.shownProcessors.count, rows: self.model.rows)
         self.panel.setFrame(PanelGeometry.frame(for: notch, size: self.presentation.expandedSize), display: true)
         self.trackRows()
         self.panel.orderFrontRegardless()
@@ -195,8 +195,8 @@ final class PanelController {
         }
     }
 
-    /// Resizes the open panel when an interface or disk comes or goes (`UI-7b`). The model changes `rows` only then, so
-    /// this does not run every second.
+    /// Resizes the open panel when an interface or disk comes or goes, or the ANE row is switched (`UI-7b`, `UI-15d`).
+    /// The model changes `rows` only then, so this does not run every second.
     private func trackRows() -> Void {
         guard self.isTrackingRows == false else {
             return
@@ -205,6 +205,7 @@ final class PanelController {
         self.isTrackingRows = true
         withObservationTracking {
             _ = self.model.rows
+            _ = self.model.showsANE
         } onChange: {
             Task { @MainActor [weak self] in
                 self?.rowsChanged()
@@ -219,7 +220,7 @@ final class PanelController {
             return
         }
 
-        let size = PanelLayout.size(notchHeight: notch.rect.height, rows: self.model.rows)
+        let size = PanelLayout.size(notchHeight: notch.rect.height, processors: self.model.shownProcessors.count, rows: self.model.rows)
         let isShrinking = size.height < self.presentation.expandedSize.height
         self.presentation.expandedSize = size
         self.trackRows()

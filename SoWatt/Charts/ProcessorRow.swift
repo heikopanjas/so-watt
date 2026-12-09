@@ -1,8 +1,12 @@
 import SwiftUI
 import WattKit
 
-/// One processor's graph pair: load in % and power draw in W (`UI-7`).
+/// One processor's graphs: load in %, power draw in W and, for the CPU and GPU, the hottest sensor's temperature
+/// (`UI-7`, `TMP-1`).
 struct ProcessorRow: View {
+    /// The top of the temperature graph; Apple silicon throttles at about 105 °C.
+    static let maximumCelsius = 110.0
+
     let processor: Processor
     let reports: [Report]
     let timeRange: ClosedRange<Date>
@@ -34,6 +38,39 @@ struct ProcessorRow: View {
             )
             .accessibilityLabel("\(self.processor.label) power")
             .accessibilityValue(self.powerAccessibilityValue)
+
+            self.temperatureCell
+        }
+    }
+
+    /// The ANE has no temperature sensors of its own (`TMP-1`).
+    @ViewBuilder private var temperatureCell: some View {
+        if self.hasTemperature == true {
+            let processor = self.processor
+            let temperature = ValueFormat.temperature(self.reports.last?.temperatures[processor])
+            MetricCell(
+                title: "Temperature",
+                value: temperature,
+                detail: nil,
+                chart: MetricGraph(
+                    points: ChartData.points(of: .total, in: self.reports) { $0.temperatures[processor] }, timeRange: self.timeRange, maximum: Self.maximumCelsius)
+            )
+            .accessibilityLabel("\(processor.label) temperature")
+            .accessibilityValue(temperature)
+        }
+        else {
+            EmptyCell()
+        }
+    }
+
+    private var hasTemperature: Bool {
+        switch self.processor {
+            case .cpu:
+                return true
+            case .gpu:
+                return true
+            case .ane:
+                return false
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import WattKit
 
-/// Memory: used as a graph over 60 s, and the pressure level (`MEM-1`, `MEM-2`).
+/// Memory: used and pressure as graphs over 60 s, the pressure with its level (`MEM-1`, `MEM-2`).
 struct MemoryRow: View {
     let reports: [Report]
     let timeRange: ClosedRange<Date>
@@ -10,6 +10,7 @@ struct MemoryRow: View {
         let latest = self.reports.last?.memory
         let used = ValueFormat.load(latest?.usedPercent)
         let amounts = Self.amounts(of: latest)
+        let pressure = ValueFormat.load(latest?.pressurePercent)
         return HStack(alignment: .top, spacing: 14) {
             RowLabel(title: String(localized: "Memory"), legend: [])
 
@@ -22,9 +23,16 @@ struct MemoryRow: View {
             .accessibilityLabel("Memory used")
             .accessibilityValue([used, amounts].compactMap { $0 }.joined(separator: ", "))
 
-            MetricCell(title: "Pressure", value: "", detail: nil, chart: PressureIndicator(pressure: latest?.pressure))
-                .accessibilityLabel("Memory pressure")
-                .accessibilityValue(PressureStatus.label(for: latest?.pressure))
+            MetricCell(
+                title: "Pressure",
+                value: pressure,
+                detail: PressureIndicator(pressure: latest?.pressure),
+                chart: MetricGraph(points: ChartData.points(of: .total, in: self.reports) { $0.memory?.pressurePercent }, timeRange: self.timeRange, maximum: 100)
+            )
+            .accessibilityLabel("Memory pressure")
+            .accessibilityValue([pressure, PressureStatus.label(for: latest?.pressure)].joined(separator: ", "))
+
+            EmptyCell()
         }
     }
 

@@ -10,6 +10,9 @@ struct LiveSystem: SystemAPI {
         .volumeLocalizedNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey
     ]
 
+    /// The `AppleSMC` user client's method that takes and returns one `SMCKeyData` structure.
+    private static let smcSelector: UInt32 = 2
+
     /// Obtained once: each `mach_host_self()` call adds a send right that would otherwise have to be released.
     private static let host = mach_host_self()
 
@@ -119,6 +122,25 @@ struct LiveSystem: SystemAPI {
 
     func ioRelease(_ entry: UInt32) -> Void {
         IOObjectRelease(entry)
+    }
+
+    func smcOpen() -> SystemCallResult<UInt32> {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
+        var connection: io_connect_t = 0
+        let status = IOServiceOpen(service, mach_task_self_, 0, &connection)
+        IOObjectRelease(service)
+        return SystemCallResult(status: status, value: connection)
+    }
+
+    func smcCall(_ connection: UInt32, _ request: [UInt8]) -> SystemCallResult<[UInt8]> {
+        var answer = [UInt8](repeating: 0, count: request.count)
+        var size = answer.count
+        let status = IOConnectCallStructMethod(connection, Self.smcSelector, request, request.count, &answer, &size)
+        return SystemCallResult(status: status, value: answer)
+    }
+
+    func smcClose(_ connection: UInt32) -> Void {
+        IOServiceClose(connection)
     }
 
     /// A fixed-size C string field, such as `f_mntonname`, up to its terminating zero.

@@ -318,6 +318,24 @@ Same patterns as the IOReport code: system calls behind internal protocols whose
 
 **Commit:** `feat(app): show memory, network and disk rows`
 
+## Phase 12.1 — Memory pressure in percent, throughput peaks
+
+- [x] WattKit: `MemoryReport.pressurePercent`, 100 minus `kern.memorystatus_level` (the free percentage `memory_pressure` reports; checked live: 91 % free on both), kept within 0–100, `nil` when unreadable; tests and the hardware test; WattKit 0.6.0
+- [x] App: the memory row's pressure cell is a 0–100 % graph like "Used"; its caption shows the percentage and the level as symbol and label (`MetricCell` takes any detail view); app 0.9.0
+- [x] Network and disk captions show the peak of the visible 60 s ("4 kB/s peak 14 kB/s") instead of the rounded scale ("of 20 kB/s"), which read like the link's capacity; the graph keeps the rounded scale; the longest disk caption measures 245 of 261 pt
+
+**Commit:** `feat: show memory pressure as percent`
+
+## Phase 12.2 — Temperatures, three columns, optional ANE
+
+- [x] Probe without root: HID sensors give only anonymous die readings (`PMU tdie1`–`10`); the SMC names CPU and GPU sensors. Under `sysq load` on M3 Max, `Tp`/`Te` (CPU) rose most under CPU load and `Tg` (GPU) under GPU load; every key tracks live (no peak-hold)
+- [x] WattKit: `SMCMessage` (the 80-byte `SMCKeyData`, offsets checked against the C structure), `SMCAnswer`, `SMCKey`; `SystemAPI` gains `smcOpen`, `smcCall`, `smcClose`; `TemperatureSampler`: lists the keys once (0.5 s), every 30 s reads all and keeps the 4 hottest per processor, reads only those in between (1.4 ms per second, 26 ms per rescan); `Report.temperatures`; `FakeSystem` simulates the SMC; 100 % coverage; hardware test for plausible temperatures
+- [x] WattKit: `SamplingEngine` takes the processors to sample; WattKit 0.7.0
+- [x] App: rows have three columns at 900 pt; CPU and GPU temperature (0–110 °C, locale unit); disk read and write as separate graphs (`ThroughputCell`, shared with the network rows); `EmptyCell` keeps columns aligned; the read and write series are gone
+- [x] App: **Show the Neural Engine (ANE)** in Settings (`UI-15d`), stored in user defaults; off stops sampling the ANE (idle 5.3 % → 4.0 % of a core on M3 Max); the open panel resizes; calibrations of all processors stay current for Settings; app 0.10.0
+
+**Commit:** `feat: add temperatures and optional ANE row`
+
 ## Phase 13 — Verification and release
 
 - [ ] WattKit gate at 100 %, hardware tests, app tests, lint, full code review by an independent agent

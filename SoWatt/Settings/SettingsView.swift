@@ -3,20 +3,26 @@ import KeyboardShortcuts
 import SwiftUI
 import WattKit
 
-/// The settings window (`UI-13`–`UI-15c`): the hotkey, calibration, launch at login and quitting.
+/// The settings window (`UI-13`–`UI-15d`): the hotkey, the ANE row, calibration, launch at login and quitting.
 struct SettingsView: View {
     private static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
-    let model: AppModel
+    @Bindable var model: AppModel
     @Bindable var loginItem: LoginItem
 
     var body: some View {
         return Form {
-            Section("Panel") {
+            Section {
                 KeyboardShortcuts.Recorder("Open and close the panel:", name: .togglePanel)
                 Button("Reset to ⌃⌥⌘W") {
                     KeyboardShortcuts.reset(.togglePanel)
                 }
+                Toggle("Show the Neural Engine (ANE)", isOn: self.$model.showsANE)
+            } header: {
+                Text("Panel")
+            } footer: {
+                Text("While the ANE row is off, the ANE is not measured at all, which lowers So, watt?'s own CPU use.")
+                    .foregroundStyle(.secondary)
             }
 
             Section {

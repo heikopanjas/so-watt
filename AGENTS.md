@@ -20,7 +20,7 @@ Key features:
 
 - No window, Dock icon or menu bar item while idle; nothing is drawn until the panel opens
 - The panel grows downward out of the notch and keeps its black shape and rounded lower corners
-- Three graph pairs, one per compute unit (CPU, GPU, ANE): load in % and power draw in W
+- One row per compute unit (CPU, GPU, ANE): load in % and power draw in W, plus temperature for CPU and GPU; the ANE row can be switched off in Settings
 - All counters come from IOReport, so the app needs no root and no privileged helper
 - Sampling code is taken from the sysq CLI (https://github.com/heikopanjas/sysq, local checkout in `../sysq`) into the `WattKit` framework
 
@@ -128,11 +128,11 @@ When initializing a session or analyzing the workspace, refer to instruction fil
   - `History` is the 60-report ring buffer the app keeps
   - Mounts come from `getfsstat(MNT_NOWAIT)` and only local disk volumes are asked for their space: anything that asks a volume can block on an unreachable network share and stall all sampling
   - System sensors (memory, network, disks): `SystemSampler`, owned by the engine's iterator, reads them once per report through `SystemAPI` (`LiveSystem` returns raw results, `FakeSystem` in tests). Decisions live in `MemoryUsage`, `InterfaceCounterParser`, `InterfaceSelection`, `DiskLocator`, `DiskSelection` and `ThroughputMeter`. Every I/O Registry handle obtained must be released; `FakeSystem.retained` checks it. Avoid `internal` as a property or parameter name: it is a keyword
-  - Sampling cost: each sampler declares the channels it uses with `reads(group:subgroup:name:)`, and only those are subscribed. A new channel in `reading` must also be accepted by `reads`. No `Regex` in code that runs per sample: it cannot be a stored static under Swift 6 and gets compiled again on every use. Check the idle cost of a Release build after sampling changes (about 4 % of one core on M3 Max)
+  - Sampling cost: each sampler declares the channels it uses with `reads(group:subgroup:name:)`, and only those are subscribed. A new channel in `reading` must also be accepted by `reads`. No `Regex` in code that runs per sample: it cannot be a stored static under Swift 6 and gets compiled again on every use. Check the idle cost of a Release build after sampling changes (about 5.3 % of one core on M3 Max, 4.0 % with the ANE row off). SMC reads cost about 0.2 ms each: never read all temperature keys every second (`TMP-2`)
   - Public API: only what the app uses (data model, engine, history, book, coordinator, `WattKitEnvironment.live`, `wattKitVersion`). Everything else stays internal; tests use `@testable import WattKit`
 - **Unavailable is not zero.** A missing counter produces an unavailable value. The UI must handle it without crashing and without drawing a false zero.
 - **IOReport only.** Read every value from IOReport. Never use `powermetrics`.
-- **Panel layout:** one column (`PanelLayout`): 700 pt wide, rows of 62 pt with a 110 pt label column; the height follows the interface and disk rows (`AppModel.rows`, set only from successful reports). New rows reuse `MetricCell`, `MetricGraph`, `RowLabel` and `ChartData.points(of:in:value:)`
+- **Panel layout:** rows with a 110 pt label column and three equal graph columns (`PanelLayout`): 900 pt wide, rows of 62 pt; a row without a third graph puts an `EmptyCell` there. The height follows the shown processors (`AppModel.shownProcessors`) and the interface and disk rows (`AppModel.rows`, set only from successful reports). New rows reuse `MetricCell`, `MetricGraph`, `ThroughputCell`, `RowLabel` and `ChartData.points(of:in:value:)`
 - **Notch panel triggers.** The panel opens on a global hotkey (default ⌃⌥⌘W, changeable), or when the pointer rests inside the notch area for more than 1 second. The delay stops the panel from opening when the pointer only passes through the notch on its way to the menu bar. Displays without a notch get a virtual notch at the top centre.
 - **Requirement IDs.** Refer to requirements by their ID from `Docs/SPECIFICATION.md` (for example `UI-10`, `WK-16`) in code comments, tests and commit messages where it helps.
 - **Dependencies.** Keep third-party dependencies to a minimum; prefer system frameworks.

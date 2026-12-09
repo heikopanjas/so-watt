@@ -5,7 +5,7 @@ import WattKit
 /// (`UI-1`, `UI-2`).
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let model = AppModel(environment: .live)
+    let model = AppModel(environment: .live, defaults: .standard)
     let notchLocator = NotchLocator()
     let loginItem = LoginItem()
     private lazy var panelController = PanelController(model: self.model, notchLocator: self.notchLocator)

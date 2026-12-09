@@ -17,7 +17,12 @@ public struct Report: Sendable, Equatable {
     /// The physical disks, built-in first (`DSK-1`, `DSK-2`).
     public let disks: [DiskReport]
 
-    public init(timestamp: Date, processors: [Processor: ProcessorReport], memory: MemoryReport?, interfaces: [InterfaceReport], disks: [DiskReport]) {
+    /// The hottest sensor of the CPU and the GPU in °C; a processor without a reading is missing (`TMP-1`).
+    public let temperatures: [Processor: Double]
+
+    public init(
+        timestamp: Date, processors: [Processor: ProcessorReport], memory: MemoryReport?, interfaces: [InterfaceReport], disks: [DiskReport], temperatures: [Processor: Double]
+    ) {
         self.timestamp = timestamp
         self.cpu = processors[.cpu]
         self.gpu = processors[.gpu]
@@ -25,6 +30,7 @@ public struct Report: Sendable, Equatable {
         self.memory = memory
         self.interfaces = interfaces
         self.disks = disks
+        self.temperatures = temperatures
     }
 
     /// The sampled processors' reports in display order.

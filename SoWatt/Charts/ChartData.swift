@@ -19,9 +19,10 @@ enum ChartData {
         return Self.segmented(series, reports.map { ($0.timestamp, value($0)) })
     }
 
-    /// The highest value of the lines over all reports, for a scale that fits them; 0 when there is none.
-    static func maximum(in reports: [Report], values: [(Report) -> Double?]) -> Double {
-        return reports.flatMap { report in values.compactMap { $0(report) } }.max() ?? 0
+    /// The highest value of the lines over all reports, the peak shown and the base of a scale that fits them; `nil` when
+    /// there is none.
+    static func maximum(in reports: [Report], values: [(Report) -> Double?]) -> Double? {
+        return reports.flatMap { report in values.compactMap { $0(report) } }.max()
     }
 
     /// The newest value of `processor`'s `metric`, or `nil` when there is none or it is unavailable.
@@ -75,7 +76,6 @@ enum ChartData {
             return metric.value(in: processorReport)
         }
 
-        // Only clusters remain for a processor; a disk's read and write lines have no value here.
         guard let clusterName = series.clusterName else {
             return nil
         }

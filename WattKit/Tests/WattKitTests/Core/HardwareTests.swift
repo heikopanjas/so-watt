@@ -48,7 +48,7 @@ struct HardwareTests {
             calibrationDuration: live.calibrationDuration,
             sampleInterval: live.sampleInterval
         )
-        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment)).makeAsyncIterator()
+        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: Processor.allCases).makeAsyncIterator()
 
         let report = try #require(try await reports.next())
 
@@ -70,6 +70,16 @@ struct HardwareTests {
         #expect(memory.usedPercent > 1)
         #expect(memory.usedPercent <= 100)
         #expect(memory.pressure != nil)
+        // The hottest CPU and GPU sensors are plausible die temperatures.
+        for processor in [Processor.cpu, .gpu] {
+            let temperature = try #require(reading.temperatures[processor])
+            #expect(temperature > 20)
+            #expect(temperature < 110)
+        }
+
+        let pressurePercent = try #require(memory.pressurePercent)
+        #expect(pressurePercent >= 0)
+        #expect(pressurePercent <= 100)
 
         let builtIn = try #require(reading.disks.first)
         #expect(builtIn.usedBytes != nil)

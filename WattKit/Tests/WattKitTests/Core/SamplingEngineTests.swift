@@ -5,7 +5,7 @@ import Testing
 
 struct SamplingEngineTests {
     private static func firstReport(_ environment: WattKitEnvironment, book: CalibrationBook? = nil) async throws -> Report {
-        var reports = SamplingEngine(environment: environment, book: book ?? CalibrationBook(environment: environment)).makeAsyncIterator()
+        var reports = SamplingEngine(environment: environment, book: book ?? CalibrationBook(environment: environment), processors: Processor.allCases).makeAsyncIterator()
         return try #require(try await reports.next())
     }
 
@@ -18,13 +18,25 @@ struct SamplingEngineTests {
         #expect(report.gpu?.powerWatts != nil)
         #expect(report.ane?.utilizationPercent != nil)
         #expect(report.memory?.pressure == .normal)
+        #expect(report.memory?.pressurePercent == 9)
         #expect(report.interfaces.map(\.id) == ["en0"])
         #expect(report.disks.map(\.id) == ["disk0"])
+        #expect(report.temperatures == [.cpu: 55, .gpu: 42])
+    }
+
+    /// A processor left out is neither sampled nor reported (`UI-15d`).
+    @Test func samplesOnlyTheChosenProcessors() async throws {
+        let environment = WattKitEnvironment.fake()
+        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: [.cpu, .gpu]).makeAsyncIterator()
+        let report = try #require(try await reports.next())
+
+        #expect(report.processors.map(\.processor) == [.cpu, .gpu])
+        #expect(report.ane == nil)
     }
 
     @Test func keepsSamplingAcrossReports() async throws {
         let environment = WattKitEnvironment.fake()
-        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment)).makeAsyncIterator()
+        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: Processor.allCases).makeAsyncIterator()
 
         let first = try #require(try await reports.next())
         let second = try #require(try await reports.next())
@@ -37,7 +49,7 @@ struct SamplingEngineTests {
     @MainActor @Test func iteratesFromTheMainActor() async throws {
         let environment = WattKitEnvironment.fake()
         var received: [Report] = []
-        for try await report in SamplingEngine(environment: environment, book: CalibrationBook(environment: environment)) {
+        for try await report in SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: Processor.allCases) {
             received.append(report)
             if received.count == 2 {
                 break
@@ -51,7 +63,7 @@ struct SamplingEngineTests {
         let environment = WattKitEnvironment.fake()
         let book = CalibrationBook(environment: environment)
         let coordinator = CalibrationCoordinator(environment: environment, book: book)
-        var reports = SamplingEngine(environment: environment, book: book).makeAsyncIterator()
+        var reports = SamplingEngine(environment: environment, book: book, processors: Processor.allCases).makeAsyncIterator()
 
         async let calibration: Void = coordinator.calibrateMissing()
         let report = try #require(try await reports.next())
@@ -86,7 +98,7 @@ struct SamplingEngineTests {
 
     @Test func failsWithoutAnyGroup() async {
         let environment = WattKitEnvironment.fake(ioReport: { return FakeIOReport(groups: [:]) })
-        let engine = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment))
+        let engine = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: Processor.allCases)
 
         await #expect(throws: IOReportError.self) {
             for try await _ in engine {}

@@ -4,14 +4,14 @@
 
 ![The So, watt? panel: load and power graphs for CPU, GPU and ANE, grown out of the MacBook notch](Docs/screenshot.png)
 
-So, watt? is a small macOS app that shows how busy your Mac's CPU, GPU and Apple Neural Engine (ANE) are and how much power each one draws. It has no Dock icon, no menu bar item and no window. When you want a look, a black panel grows out of the MacBook notch with a load and a power graph for each of them, covering the last 60 seconds.
+So, watt? is a small macOS app that shows how busy your Mac's CPU, GPU and Apple Neural Engine (ANE) are and how much power each one draws. It has no Dock icon, no menu bar item and no window. When you want a look, a black panel grows out of the MacBook notch with a load and a power graph for each of them, the CPU and GPU temperature, memory, network and disk graphs, all covering the last 60 seconds.
 
 ## Using it
 
 - **Open the panel:** rest the pointer in the notch for a second, or press **⌃⌥⌘W**. On displays without a notch, the top centre of the screen works the same way.
 - **Close it:** move the pointer out of the panel, click anywhere else, press Esc, or press the hotkey again.
 - **Read it:** the CPU graphs show the total and the efficiency (E) and performance (P) clusters. The power graphs run from 0 to the peak power measured for your chip. A gap in a line means the Mac did not report that value; it is never drawn as zero.
-- **Settings:** click the gear in the panel to change the hotkey, calibrate again, start the app at login or quit it.
+- **Settings:** click the gear in the panel to change the hotkey, hide the ANE row, calibrate again, start the app at login or quit it. With the ANE row hidden, the ANE is not measured at all.
 
 ## Calibration
 
@@ -45,7 +45,7 @@ xcodebuild -project SoWatt.xcodeproj -scheme SoWatt -derivedDataPath .build/Deri
 
 ## How it works
 
-All counters come from IOReport, so the app needs no root and no helper. It reads 34 IOReport channels four times a second and reports the peak of each second. In the background that costs about 4 % of one core on an M3 Max, almost all of it IOReport's own sampling.
+Load and power come from IOReport, temperatures from the System Management Controller, so the app needs no root and no helper. It reads 34 IOReport channels four times a second and reports the peak of each second; the temperature graphs show the hottest CPU and GPU sensor. In the background that costs about 5 % of one core on an M3 Max, 4 % with the ANE row hidden, almost all of it IOReport's own sampling.
 
 The sampling lives in `WattKit`, a Swift package in this repository with a 100 % test coverage gate:
 

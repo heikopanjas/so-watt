@@ -1,8 +1,9 @@
 import SwiftUI
 import WattKit
 
-/// The open panel's content in one column (`UI-7`, `UI-7b`): CPU, GPU and ANE with load and power, memory, one row per
-/// active interface and one per disk, all over the last 60 seconds. While a calibration runs, and after first-launch
+/// The open panel's content (`UI-7`, `UI-7b`): CPU and GPU with load, power and temperature, the ANE with load and power
+/// unless it is switched off (`UI-15d`), memory, one row per active interface and one per disk, all over the last 60
+/// seconds. While a calibration runs, and after first-launch
 /// calibration until the panel closes, it shows calibration instead (`UI-16`). `topInset` keeps it below the notch.
 struct PanelContentView: View {
     private static let shownSeconds: TimeInterval = 60
@@ -51,7 +52,7 @@ struct PanelContentView: View {
         let end = reports.last?.timestamp ?? .now
         let timeRange = end.addingTimeInterval(-Self.shownSeconds) ... end
         return VStack(spacing: PanelLayout.rowSpacing) {
-            ForEach(Processor.allCases, id: \.self) { processor in
+            ForEach(self.model.shownProcessors, id: \.self) { processor in
                 ProcessorRow(
                     processor: processor,
                     reports: reports,

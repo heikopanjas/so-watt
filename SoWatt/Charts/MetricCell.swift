@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// A graph with its caption: what it shows on the left, the current value and a detail such as the scale on the right.
-struct MetricCell<Content: View>: View {
+struct MetricCell<Detail: View, Content: View>: View {
     let title: LocalizedStringKey
     let value: String
-    let detail: String?
+    let detail: Detail
     let chart: Content
 
     var body: some View {
@@ -16,11 +16,9 @@ struct MetricCell<Content: View>: View {
                 Text(self.value)
                     .foregroundStyle(ChartPalette.primaryText)
                     .monospacedDigit()
-                if let detail = self.detail {
-                    Text(detail)
-                        .foregroundStyle(ChartPalette.secondaryText)
-                        .monospacedDigit()
-                }
+                self.detail
+                    .foregroundStyle(ChartPalette.secondaryText)
+                    .monospacedDigit()
             }
             .font(.caption)
             .lineLimit(1)

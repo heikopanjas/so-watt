@@ -1,20 +1,23 @@
 import Foundation
 
-/// CPU, GPU and ANE reports, one per second (`WK-1`). Sampling runs while a consumer iterates, so the app iterates for as
-/// long as it runs (`WK-16`); cancelling the iterating task stops it.
+/// Reports of the chosen processors and the system sensors, one per second (`WK-1`). Sampling runs while a consumer
+/// iterates, so the app iterates for as long as it runs (`WK-16`); cancelling the iterating task stops it. A processor
+/// left out is not subscribed at all, so it costs nothing (`UI-15d`).
 public struct SamplingEngine: AsyncSequence, Sendable {
     public typealias Element = Report
 
     private let environment: WattKitEnvironment
     private let book: CalibrationBook
+    private let processors: [Processor]
 
-    public init(environment: WattKitEnvironment, book: CalibrationBook) {
+    public init(environment: WattKitEnvironment, book: CalibrationBook, processors: [Processor]) {
         self.environment = environment
         self.book = book
+        self.processors = processors
     }
 
     public func makeAsyncIterator() -> Iterator {
-        return Iterator(environment: self.environment, book: self.book)
+        return Iterator(environment: self.environment, book: self.book, processors: self.processors)
     }
 
     /// Owns the IOReport subscription, which is not `Sendable`, so it stays with the one task that iterates.
@@ -28,10 +31,10 @@ public struct SamplingEngine: AsyncSequence, Sendable {
         private let system: SystemSampler
         private var poller: ChannelPoller?
 
-        init(environment: WattKitEnvironment, book: CalibrationBook) {
+        init(environment: WattKitEnvironment, book: CalibrationBook, processors: [Processor]) {
             self.environment = environment
             self.book = book
-            self.samplers = Processor.allCases.map { $0.makeSampler(aneStrategy: .maximum) }
+            self.samplers = processors.map { $0.makeSampler(aneStrategy: .maximum) }
             self.system = SystemSampler(api: environment.makeSystemAPI())
         }
 
@@ -52,7 +55,13 @@ public struct SamplingEngine: AsyncSequence, Sendable {
             let system = self.system.sample(at: ContinuousClock.now)
             let date = Date()
             return Report(
-                timestamp: date, processors: await self.book.calibrated(measured, at: date), memory: system.memory, interfaces: system.interfaces, disks: system.disks)
+                timestamp: date,
+                processors: await self.book.calibrated(measured, at: date),
+                memory: system.memory,
+                interfaces: system.interfaces,
+                disks: system.disks,
+                temperatures: system.temperatures
+            )
         }
 
         /// Subscribes on the first report rather than at creation, so a missing IOReport group surfaces as a thrown error.

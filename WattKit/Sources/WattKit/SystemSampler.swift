@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads memory, network and disks once per report (`WK-17`). The interface and disk lists, and the disks' space, are
+/// Reads memory, network, disks and temperatures once per report (`WK-17`). The interface and disk lists, and the disks' space, are
 /// refreshed every ``refreshInterval``; counters are read every time. Nothing here throws: a sensor that cannot be read
 /// is unavailable, so it never stops CPU, GPU and ANE sampling.
 ///
@@ -11,6 +11,7 @@ final class SystemSampler {
     private static let pageSizeName = "hw.pagesize"
     private static let physicalMemoryName = "hw.memsize"
     private static let pressureLevelName = "kern.memorystatus_vm_pressure_level"
+    private static let freeLevelName = "kern.memorystatus_level"
 
     private let api: any SystemAPI
     private var interfaces: [SelectedInterface] = []
@@ -18,9 +19,11 @@ final class SystemSampler {
     private var refreshedAt: ContinuousClock.Instant?
     private var networkMeter = ThroughputMeter()
     private var diskMeter = ThroughputMeter()
+    private let temperatures: TemperatureSampler
 
     init(api: any SystemAPI) {
         self.api = api
+        self.temperatures = TemperatureSampler(api: api)
     }
 
     deinit {
@@ -34,7 +37,8 @@ final class SystemSampler {
             self.refresh(at: now)
         }
 
-        return SystemReading(memory: self.memory(), interfaces: self.interfaceReports(at: now), disks: self.diskReports(at: now))
+        return SystemReading(
+            memory: self.memory(), interfaces: self.interfaceReports(at: now), disks: self.diskReports(at: now), temperatures: self.temperatures.sample(at: now))
     }
 
     private func isRefreshDue(at now: ContinuousClock.Instant) -> Bool {
@@ -75,7 +79,8 @@ final class SystemSampler {
             pages: self.api.virtualMemoryPages(),
             pageSize: self.api.sysctlInteger(Self.pageSizeName),
             physical: self.api.sysctlInteger(Self.physicalMemoryName),
-            pressure: self.api.sysctlInteger(Self.pressureLevelName)
+            pressure: self.api.sysctlInteger(Self.pressureLevelName),
+            freeLevel: self.api.sysctlInteger(Self.freeLevelName)
         )
     }
 

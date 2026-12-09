@@ -1,6 +1,7 @@
 import Foundation
 
-/// The system calls behind the memory, network and disk sensors (`DS-2`), so tests can replace them with fakes.
+/// The system calls behind the memory, network, disk and temperature sensors (`DS-2`), so tests can replace them with
+/// fakes.
 ///
 /// ``LiveSystem`` forwards each call and returns its raw result; every decision lives in the code that uses it (`DM-1`).
 /// I/O Registry entries are plain handles: each one returned by ``ioService(bsdName:)`` or ``ioParent(of:)`` must be
@@ -36,4 +37,12 @@ protocol SystemAPI {
     func ioConforms(_ entry: UInt32, to className: String) -> Bool
     func ioProperty(_ key: String, of entry: UInt32) -> Any?
     func ioRelease(_ entry: UInt32) -> Void
+
+    /// Opens a connection to the System Management Controller (`AppleSMC`). Close it with ``smcClose(_:)``.
+    func smcOpen() -> SystemCallResult<UInt32>
+
+    /// One SMC request: an ``SMCMessage`` in, the controller's answer of the same size out.
+    func smcCall(_ connection: UInt32, _ request: [UInt8]) -> SystemCallResult<[UInt8]>
+
+    func smcClose(_ connection: UInt32) -> Void
 }

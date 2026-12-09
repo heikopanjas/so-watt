@@ -46,8 +46,6 @@ struct ChartDataTests {
 
         let points = ChartData.points(of: .load, for: .cpu, series: ChartSeries.allCases, in: reports)
 
-        // Read and write are disk lines; a processor has no value for them.
-
         #expect(points.map(\.series) == [.total, .efficiency])
         #expect(points.map(\.value) == [30, 7])
     }
@@ -70,7 +68,7 @@ struct ChartDataTests {
     @Test func seriesPerProcessor() {
         #expect(ChartSeries.all(hasClusters: true) == [.total, .efficiency, .performance])
         #expect(ChartSeries.all(hasClusters: false) == [.total])
-        #expect(ChartSeries.allCases.map(\.clusterName) == [nil, "E", "P", nil, nil])
+        #expect(ChartSeries.allCases.map(\.clusterName) == [nil, "E", "P"])
     }
 
     @Test func powerScaleIsCalibratedPeakOrHighestSeen() {

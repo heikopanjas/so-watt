@@ -1,13 +1,11 @@
 import Foundation
 
-/// One line in a graph: a processor's total, the CPU's E and P clusters (`UI-10`), or a disk's reads and writes
-/// (`DSK-1`). Single-line graphs (memory, network) draw `total`.
+/// One line in a graph: a processor's total or the CPU's E and P clusters (`UI-10`). Single-line graphs (temperature,
+/// memory, network, disks) draw `total`.
 enum ChartSeries: String, CaseIterable {
     case total
     case efficiency
     case performance
-    case read
-    case write
 
     /// The series a processor's graphs draw: the CPU draws total, E and P, GPU and ANE only the total.
     static func all(hasClusters: Bool) -> [ChartSeries] {
@@ -38,10 +36,6 @@ enum ChartSeries: String, CaseIterable {
                 return String(localized: "E")
             case .performance:
                 return String(localized: "P")
-            case .read:
-                return String(localized: "Read")
-            case .write:
-                return String(localized: "Write")
         }
     }
 }

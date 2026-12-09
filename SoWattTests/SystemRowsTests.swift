@@ -7,9 +7,9 @@ import WattKit
 
 struct SystemRowsTests {
     private static func report(_ second: Int, memory: Double?, download: Double?) -> Report {
-        let memoryReport = memory.map { MemoryReport(usedBytes: UInt64($0), totalBytes: 100, pressure: .normal) }
+        let memoryReport = memory.map { MemoryReport(usedBytes: UInt64($0), totalBytes: 100, pressure: .normal, pressurePercent: 9) }
         let interfaces = [InterfaceReport(id: "en0", name: "Wi-Fi", downloadBytesPerSecond: download, uploadBytesPerSecond: nil)]
-        return Report(timestamp: Date(timeIntervalSince1970: TimeInterval(second)), processors: [:], memory: memoryReport, interfaces: interfaces, disks: [])
+        return Report(timestamp: Date(timeIntervalSince1970: TimeInterval(second)), processors: [:], memory: memoryReport, interfaces: interfaces, disks: [], temperatures: [:])
     }
 
     @Test(arguments: [(0.0, 1_000.0), (999, 1_000), (1_001, 2_000), (2_000, 2_000), (2_500, 5_000), (7_000, 10_000), (12_000_000, 20_000_000), (55_000_000, 100_000_000)])
@@ -18,13 +18,15 @@ struct SystemRowsTests {
     }
 
     @Test func panelGrowsWithItsRows() {
-        let base = PanelLayout.size(notchHeight: 38, rows: .none)
+        let base = PanelLayout.size(notchHeight: 38, processors: 3, rows: .none)
+        let withoutANE = PanelLayout.size(notchHeight: 38, processors: 2, rows: .none)
         let more = PanelLayout.size(
-            notchHeight: 38,
+            notchHeight: 38, processors: 3,
             rows: PanelRows(interfaces: [PanelRow(id: "en0", name: "Wi-Fi"), PanelRow(id: "en10", name: "Ethernet")], disks: [PanelRow(id: "disk0", name: "Macintosh HD")]))
 
         #expect(base.width == PanelLayout.width)
         #expect(base.height == 38 + PanelLayout.topPadding + 4 * PanelLayout.rowHeight + 3 * PanelLayout.rowSpacing + PanelLayout.bottomPadding)
+        #expect(base.height - withoutANE.height == PanelLayout.rowHeight + PanelLayout.rowSpacing)
         #expect(more.height - base.height == 3 * (PanelLayout.rowHeight + PanelLayout.rowSpacing))
     }
 
@@ -43,7 +45,7 @@ struct SystemRowsTests {
         #expect(memory.map(\.value) == [40, 60])
         #expect(memory.map(\.segment) == [0, 1])
         #expect(ChartData.maximum(in: reports, values: [{ $0.interfaces.first?.downloadBytesPerSecond }]) == 300)
-        #expect(ChartData.maximum(in: [], values: [{ $0.memory?.usedPercent }]) == 0)
+        #expect(ChartData.maximum(in: [], values: [{ $0.memory?.usedPercent }]) == nil)
     }
 
     @Test func ratesAndSizesAreFormatted() {
@@ -64,10 +66,15 @@ struct SystemRowsTests {
         #expect(levels.map(PressureStatus.label(for:)) == ["Normal", "Warning", "Critical", "–"])
     }
 
-    @Test func diskLinesAreNotClusters() {
-        #expect(ChartSeries.read.clusterName == nil)
-        #expect(ChartSeries.write.clusterName == nil)
+    @Test func onlyTheCPUDrawsClusters() {
+        #expect(ChartSeries.total.clusterName == nil)
         #expect(ChartSeries.all(hasClusters: true) == [.total, .efficiency, .performance])
-        #expect([ChartSeries.read, .write].map(\.label) == ["Read", "Write"])
+        #expect(ChartSeries.all(hasClusters: false) == [.total])
+    }
+
+    @Test func temperaturesAreFormatted() {
+        #expect(ValueFormat.temperature(nil) == "–")
+        #expect(ValueFormat.temperature(67.4).isEmpty == false)
+        #expect(ValueFormat.temperature(67.4) != "–")
     }
 }

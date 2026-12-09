@@ -13,6 +13,16 @@ enum ValueFormat {
         return (percent / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
+    /// `67 °C` for 67.4 °C, in the unit the user's region prefers.
+    static func temperature(_ celsius: Double?) -> String {
+        guard let celsius else {
+            return Self.unavailable
+        }
+
+        let measurement = Measurement(value: celsius, unit: UnitTemperature.celsius)
+        return measurement.formatted(.measurement(width: .abbreviated, usage: .weather, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+
     /// `4.2 W` for 4.2 watts.
     static func power(_ watts: Double?) -> String {
         guard let watts else {

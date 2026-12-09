@@ -4,6 +4,30 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.10.0 app, WattKit v0.7.0, temperatures, three columns, optional ANE)
+
+- rows have three graph columns and the panel is 900 pt wide; CPU and GPU show the hottest sensor's temperature, disks show read and write as separate graphs, other rows leave the third column empty so columns stay aligned
+- temperatures come from the SMC (`Tp`/`Te` keys for the CPU, `Tg` for the GPU), checked under `sysq load` on M3 Max; HID sensors were rejected because they do not say which are CPU and which GPU
+- an SMC read takes about 0.2 ms and M3 Max has 138 CPU and GPU sensors, so all are read every 30 s and only the 4 hottest per processor in between: about 0.2 % of one core plus 0.5 s at launch to list the keys
+- Settings gains "Show the Neural Engine (ANE)", on by default; off stops sampling the ANE: idle 5.3 % to 4.0 % of one core on M3 Max (the 2.8 % attributed to the ANE in phase 4.3 was too high)
+- `SamplingEngine` takes the processors to sample; changing the setting restarts sampling; Settings keeps showing every processor's calibration
+- version bump: WattKit 0.6.0 to 0.7.0 (MINOR - temperatures, processors to sample; the `Report` and `SamplingEngine` initialisers gain parameters); app 0.9.0 to 0.10.0 (MINOR - new graphs and setting)
+
+### 2026-12-09 (v0.9.0 app, throughput captions show the peak)
+
+- network and disk captions show the highest rate of the visible 60 s ("4 kB/s peak 14 kB/s") instead of the graph's scale ("of 20 kB/s")
+- rationale: the scale is that peak rounded up to 1, 2 or 5 × 10ⁿ; after "of" it read like the link's capacity, and the rounded number matched nothing seen on screen
+- the graphs keep the rounded scale, so the line does not jump with every small change; without any value the peak reads "–"
+- version: part of the unreleased app 0.9.0, no separate bump
+
+### 2026-12-09 (v0.9.0 app, WattKit v0.6.0, memory pressure in percent)
+
+- the memory row shows pressure as a 0–100 % graph over 60 s, like used memory; the caption keeps the level as a coloured symbol with its label
+- the percentage is 100 minus `kern.memorystatus_level`, the "System-wide memory free percentage" of `memory_pressure` (91 % free on both when checked); clamped to 0–100, unavailable when unreadable
+- rationale: the level alone stays "Normal" almost all the time; the percentage shows how close the system is to the next level
+- `MetricCell` takes any view as its detail, with a plain-text convenience initialiser for the other cells
+- version bump: WattKit 0.5.0 to 0.6.0 (MINOR - new public `MemoryReport.pressurePercent`, its initialiser gains the parameter); app 0.8.0 to 0.9.0 (MINOR - new graph)
+
 ### 2026-12-10 (v0.8.0 app, WattKit v0.5.0, panel rows review fixes)
 
 - the interface and disk rows come from the last successful report (`PanelRows` holds their ids and names), so a sampling outage shows gaps and "–" instead of removing the rows and leaving a black band

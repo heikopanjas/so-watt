@@ -9,10 +9,15 @@ public struct MemoryReport: Sendable, Equatable {
     /// `nil` when the level could not be read.
     public let pressure: MemoryPressure?
 
-    public init(usedBytes: UInt64, totalBytes: UInt64, pressure: MemoryPressure?) {
+    /// Memory pressure as 0–100 %: 100 minus the free percentage the `memory_pressure` tool reports
+    /// (`kern.memorystatus_level`); `nil` when it could not be read.
+    public let pressurePercent: Double?
+
+    public init(usedBytes: UInt64, totalBytes: UInt64, pressure: MemoryPressure?, pressurePercent: Double?) {
         self.usedBytes = usedBytes
         self.totalBytes = totalBytes
         self.pressure = pressure
+        self.pressurePercent = pressurePercent
     }
 
     /// Used memory as a share of physical memory, 0–100.

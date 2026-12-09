@@ -23,6 +23,20 @@ struct LiveSystemTests {
         _ = self.system.hardwarePorts()
     }
 
+    /// Every Apple silicon Mac has an SMC that names its key count.
+    @Test func talksToTheSMC() throws {
+        let opened = self.system.smcOpen()
+        #expect(opened.status == 0)
+        defer {
+            self.system.smcClose(opened.value)
+        }
+
+        let request = SMCMessage.request(.keyInfo, key: SMCMessage.keyCountKey, dataSize: 0, index: 0)
+        let answer = try #require(SMCMessage.answer(from: self.system.smcCall(opened.value, request).value))
+        #expect(answer.result == 0)
+        #expect(answer.dataSize == 4)
+    }
+
     @Test func findsTheRootVolumeOnAPhysicalDisk() throws {
         let root = try #require(self.system.mountedFileSystems().first { $0.mountPoint == "/" })
 

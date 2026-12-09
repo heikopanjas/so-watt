@@ -13,6 +13,8 @@ final class AppModel {
     /// Wait before sampling again after IOReport failed, so a lasting failure does not spin.
     private static let restartDelay: Duration = .seconds(1)
 
+    private static let showsANEKey = "showsANE"
+
     private(set) var history = History()
     private(set) var calibrationStatus = CalibrationStatus()
 
@@ -27,28 +29,59 @@ final class AppModel {
     /// raised peaks and new calibrations show up within a second.
     private(set) var calibrations: [Processor: ProcessorCalibration] = [:]
 
-    private let engine: SamplingEngine
+    /// Whether the panel shows the ANE row (`UI-15d`). Off also stops sampling the ANE, so it costs nothing; changing it
+    /// restarts sampling with the new set of processors.
+    var showsANE: Bool {
+        didSet {
+            guard self.showsANE != oldValue else {
+                return
+            }
+
+            self.defaults.set(self.showsANE, forKey: Self.showsANEKey)
+            self.startSampling()
+        }
+    }
+
+    /// The processor rows the panel shows, in display order.
+    var shownProcessors: [Processor] {
+        return Processor.allCases.filter { processor in
+            return processor != .ane || self.showsANE == true
+        }
+    }
+
+    private let environment: WattKitEnvironment
+    private let defaults: UserDefaults
     private let coordinator: CalibrationCoordinator
     private let book: CalibrationBook
     private var highestPower: [Processor: Double] = [:]
+    private var sampling: Task<Void, Never>?
 
     /// Set while sampling fails, so a lasting failure is logged once, with its recovery, rather than every second.
     private var isFailing = false
 
-    init(environment: WattKitEnvironment) {
+    init(environment: WattKitEnvironment, defaults: UserDefaults) {
         let book = CalibrationBook(environment: environment)
-        self.engine = SamplingEngine(environment: environment, book: book)
+        self.environment = environment
+        self.defaults = defaults
         self.coordinator = CalibrationCoordinator(environment: environment, book: book)
         self.book = book
+        self.showsANE = defaults.object(forKey: Self.showsANEKey) as? Bool ?? true
     }
 
     /// Starts sampling and follows calibration progress. Call once, at launch.
     func start() -> Void {
-        Task {
-            await self.sample()
-        }
+        self.startSampling()
         Task {
             await self.followCalibration()
+        }
+    }
+
+    /// Samples the shown processors, replacing any sampling already running.
+    private func startSampling() -> Void {
+        self.sampling?.cancel()
+        let engine = SamplingEngine(environment: self.environment, book: self.book, processors: self.shownProcessors)
+        self.sampling = Task {
+            await self.sample(engine)
         }
     }
 
@@ -70,10 +103,15 @@ final class AppModel {
         }
     }
 
-    private func sample() async -> Void {
+    private func sample(_ engine: SamplingEngine) async -> Void {
         while Task.isCancelled == false {
             do {
-                for try await report in self.engine {
+                for try await report in engine {
+                    // Replaced while this report was taken: the new sampling owns the history now.
+                    guard Task.isCancelled == false else {
+                        return
+                    }
+
                     if self.isFailing == true {
                         self.isFailing = false
                         Self.logger.notice("Sampling recovered")
@@ -99,23 +137,30 @@ final class AppModel {
                 }
 
                 // An empty report shows the outage as a gap and "–" rather than the last values (`UI-9`).
-                self.history.append(Report(timestamp: .now, processors: [:], memory: nil, interfaces: [], disks: []))
+                guard Task.isCancelled == false else {
+                    return
+                }
+
+                self.history.append(Report(timestamp: .now, processors: [:], memory: nil, interfaces: [], disks: [], temperatures: [:]))
                 try? await Task.sleep(for: Self.restartDelay)
             }
         }
     }
 
     private func updatePowerScales(with report: Report) async -> Void {
-        for (processor, processorReport) in report.processors {
-            let highest = max(self.highestPower[processor] ?? 0, processorReport.powerWatts?.peak ?? 0)
-            self.highestPower[processor] = highest
+        // Every processor, sampled or not, so the settings window shows the ANE's calibration while its row is off.
+        for processor in Processor.allCases {
             let calibration = await self.book.calibration(of: processor)
-            let scale = PowerScale.watts(calibratedPeak: calibration?.peakPowerWatts, highestSeen: highest)
             // Assigned only on change: every assignment notifies the views, even with an equal value.
             if self.calibrations[processor] != calibration {
                 self.calibrations[processor] = calibration
             }
+        }
 
+        for (processor, processorReport) in report.processors {
+            let highest = max(self.highestPower[processor] ?? 0, processorReport.powerWatts?.peak ?? 0)
+            self.highestPower[processor] = highest
+            let scale = PowerScale.watts(calibratedPeak: self.calibrations[processor]?.peakPowerWatts, highestSeen: highest)
             if self.powerScales[processor] != scale {
                 self.powerScales[processor] = scale
             }
