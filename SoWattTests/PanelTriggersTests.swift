@@ -68,6 +68,26 @@ struct PanelTriggersTests {
         #expect(triggers.hotkeyPressed(notchUnderPointer: Self.builtIn) == .open(Self.builtIn))
     }
 
+    /// A click in the notch opens at once, without the hover delay (`UI-4a`).
+    @Test func clickInTheNotchOpensAtOnce() {
+        var triggers = PanelTriggers()
+        triggers.pointerMoved(over: Self.external, isInsidePanel: false, at: Self.at(0))
+
+        #expect(triggers.clicked(on: Self.external) == .open(Self.external))
+        #expect(triggers.openNotch == Self.external)
+        // The pointer is in the panel already: leaving it closes it.
+        triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(100))
+        #expect(triggers.tick(at: Self.at(400)) == .close)
+    }
+
+    /// Closed with Esc while the pointer rests in the notch: hovering does not reopen it, a click does.
+    @Test func clickReopensRightAfterClosing() {
+        var triggers = Self.openedByHover()
+        _ = triggers.escapePressed()
+
+        #expect(triggers.clicked(on: Self.builtIn) == .open(Self.builtIn))
+    }
+
     @Test func hotkeyWithoutAnyDisplayDoesNothing() {
         var triggers = PanelTriggers()
 
@@ -115,7 +135,7 @@ struct PanelTriggersTests {
         var toggled = Self.openedByHover()
 
         #expect(escaped.escapePressed() == .close)
-        #expect(clicked.clickedOutside() == .close)
+        #expect(clicked.clicked(on: nil) == .close)
         #expect(toggled.hotkeyPressed(notchUnderPointer: Self.builtIn) == .close)
     }
 
@@ -123,7 +143,7 @@ struct PanelTriggersTests {
         var triggers = PanelTriggers()
 
         #expect(triggers.escapePressed() == nil)
-        #expect(triggers.clickedOutside() == nil)
+        #expect(triggers.clicked(on: nil) == nil)
         #expect(triggers.tick(at: Self.at(5000)) == nil)
     }
 
@@ -148,7 +168,8 @@ struct PanelTriggersTests {
         triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(2000))
 
         #expect(triggers.tick(at: Self.at(5000)) == nil)
-        #expect(triggers.clickedOutside() == nil)
+        #expect(triggers.clicked(on: nil) == nil)
+        #expect(triggers.clicked(on: Self.external) == nil)
         #expect(triggers.openNotch == Self.builtIn)
     }
 
@@ -171,7 +192,7 @@ struct PanelTriggersTests {
         triggers.pointerMoved(over: nil, isInsidePanel: true, at: Self.at(0))
         triggers.pointerMoved(over: nil, isInsidePanel: false, at: Self.at(100))
         #expect(triggers.tick(at: Self.at(1000)) == nil)
-        #expect(triggers.clickedOutside() == nil)
+        #expect(triggers.clicked(on: nil) == nil)
     }
 
     @Test func openPinnedWhileOpenOnlyPins() {
@@ -187,7 +208,7 @@ struct PanelTriggersTests {
         _ = triggers.openPinned(on: Self.builtIn)
         triggers.isPinned = false
 
-        #expect(triggers.clickedOutside() == .close)
+        #expect(triggers.clicked(on: nil) == .close)
     }
 
     @Test func pinnedPanelStartsNoLeaveTimer() {

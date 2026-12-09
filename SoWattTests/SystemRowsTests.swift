@@ -18,16 +18,22 @@ struct SystemRowsTests {
     }
 
     @Test func panelGrowsWithItsRows() {
-        let base = PanelLayout.size(notchHeight: 38, processors: 3, rows: .none)
-        let withoutANE = PanelLayout.size(notchHeight: 38, processors: 2, rows: .none)
-        let more = PanelLayout.size(
-            notchHeight: 38, processors: 3,
-            rows: PanelRows(interfaces: [PanelRow(id: "en0", name: "Wi-Fi"), PanelRow(id: "en10", name: "Ethernet")], disks: [PanelRow(id: "disk0", name: "Macintosh HD")]))
+        let base = PanelLayout.size(notchHeight: 38, rows: 4, showsCalibration: false)
+        let more = PanelLayout.size(notchHeight: 38, rows: 7, showsCalibration: false)
 
         #expect(base.width == PanelLayout.width)
         #expect(base.height == 38 + PanelLayout.topPadding + 4 * PanelLayout.rowHeight + 3 * PanelLayout.rowSpacing + PanelLayout.bottomPadding)
-        #expect(base.height - withoutANE.height == PanelLayout.rowHeight + PanelLayout.rowSpacing)
         #expect(more.height - base.height == 3 * (PanelLayout.rowHeight + PanelLayout.rowSpacing))
+    }
+
+    /// Every row off keeps one row for the hint; calibration needs a few rows whatever is shown.
+    @Test func panelKeepsRoomForTheHintAndCalibration() {
+        let one = PanelLayout.size(notchHeight: 38, rows: 1, showsCalibration: false)
+        let calibration = PanelLayout.size(notchHeight: 38, rows: PanelLayout.calibrationRows, showsCalibration: false)
+
+        #expect(PanelLayout.size(notchHeight: 38, rows: 0, showsCalibration: false) == one)
+        #expect(PanelLayout.size(notchHeight: 38, rows: 0, showsCalibration: true) == calibration)
+        #expect(PanelLayout.size(notchHeight: 38, rows: 6, showsCalibration: true) == PanelLayout.size(notchHeight: 38, rows: 6, showsCalibration: false))
     }
 
     @Test func rowsComeFromTheReport() {

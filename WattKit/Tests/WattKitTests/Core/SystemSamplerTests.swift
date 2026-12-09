@@ -25,7 +25,7 @@ struct SystemSamplerTests {
         let system = FakeSystem.typical()
         let sampler = SystemSampler(api: system)
         _ = sampler.sample(at: Self.at(0))
-        system.interfaceBuffer = SystemCallResult(status: 0, value: FakeSystem.interfaceMessage(index: 14, received: 3000, sent: 1500, name: "en0"))
+        system.setCounters(index: 14, name: "en0", received: 3000, sent: 1500)
         system.setStatistics(of: "disk0", read: 4000, written: 2000)
 
         let reading = sampler.sample(at: Self.at(1000))
@@ -40,7 +40,7 @@ struct SystemSamplerTests {
         let system = FakeSystem.typical()
         let sampler = SystemSampler(api: system)
         _ = sampler.sample(at: Self.at(0))
-        system.interfaceBuffer = SystemCallResult(status: -1, value: [])
+        system.interfaceData = [:]
         system.registry = system.registry.mapValues { entry in
             var entry = entry
             entry.properties["Statistics"] = nil
@@ -97,11 +97,11 @@ struct SystemSamplerTests {
         let system = FakeSystem.typical()
         let sampler = SystemSampler(api: system)
         _ = sampler.sample(at: Self.at(0))
-        system.interfaceBuffer = SystemCallResult(status: -1, value: [])
+        system.interfaceData = [:]
 
         #expect(sampler.sample(at: Self.at(1000)).interfaces.first?.downloadBytesPerSecond == nil)
 
-        system.interfaceBuffer = SystemCallResult(status: 0, value: FakeSystem.interfaceMessage(index: 14, received: 5000, sent: 500, name: "en0"))
+        system.setCounters(index: 14, name: "en0", received: 5000, sent: 500)
 
         // 4000 bytes over the two seconds since the last good reading.
         #expect(sampler.sample(at: Self.at(2000)).interfaces.first?.downloadBytesPerSecond == 2000)
@@ -111,18 +111,21 @@ struct SystemSamplerTests {
         let system = FakeSystem.typical()
         let sampler = SystemSampler(api: system)
         _ = sampler.sample(at: Self.at(0))
-        system.interfaceBuffer = SystemCallResult(status: 0, value: FakeSystem.interfaceMessage(index: 14, received: 9000, sent: 900, name: "en7"))
+        system.setCounters(index: 14, name: "en7", received: 9000, sent: 900)
 
         #expect(sampler.sample(at: Self.at(1000)).interfaces.first?.downloadBytesPerSecond == nil)
     }
 
-    @Test func messageWithoutNameStillCounts() {
+    /// The counters apps get from routing messages wrap at 4 GiB; these must not (a 10 Gb/s copy passes 4 GiB in seconds).
+    @Test func countersBeyondFourGibibytesGiveRates() {
         let system = FakeSystem.typical()
-        system.interfaceBuffer = SystemCallResult(status: 0, value: FakeSystem.interfaceMessage(index: 14, received: 1000, sent: 500))
+        system.setCounters(index: 14, name: "en0", received: 48_000_000_000, sent: 5_000_000_000)
         let sampler = SystemSampler(api: system)
         _ = sampler.sample(at: Self.at(0))
-        system.interfaceBuffer = SystemCallResult(status: 0, value: FakeSystem.interfaceMessage(index: 14, received: 2000, sent: 500))
+        system.setCounters(index: 14, name: "en0", received: 49_100_000_000, sent: 5_000_001_000)
 
-        #expect(sampler.sample(at: Self.at(1000)).interfaces.first?.downloadBytesPerSecond == 1000)
+        let interface = sampler.sample(at: Self.at(1000)).interfaces.first
+        #expect(interface?.downloadBytesPerSecond == 1_100_000_000)
+        #expect(interface?.uploadBytesPerSecond == 1000)
     }
 }

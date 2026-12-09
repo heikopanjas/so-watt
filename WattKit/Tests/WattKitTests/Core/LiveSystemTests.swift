@@ -15,10 +15,10 @@ struct LiveSystemTests {
     }
 
     @Test func readsNetworkInterfaces() throws {
-        #expect(self.system.interfaceList().status == 0)
-        let counters = try #require(InterfaceCounterParser.counters(in: self.system.interfaceList()))
-        // The name after each interface message is the real one: loopback is always index 1.
-        #expect(counters[1]?.name == "lo0")
+        // Loopback is always index 1.
+        let loopback = self.system.interfaceData(index: 1)
+        #expect(loopback.status == 0)
+        #expect(loopback.value.name == "lo0")
         #expect(self.system.interfaceAddresses().contains { $0.name == "lo0" })
         _ = self.system.hardwarePorts()
     }

@@ -1,12 +1,9 @@
 import SwiftUI
 
 /// The black panel that grows downward out of the notch, keeping its shape and rounded lower corners (`UI-6`). With
-/// Reduce Motion it fades in at full size instead of growing. The graphs exist only while it is open, so nothing is
-/// computed or drawn while it is closed (`UI-2`).
+/// Reduce Motion it fades in at full size instead of growing; with animation switched off it appears at once
+/// (`UI-15e`). The graphs exist only while it is open, so nothing is computed or drawn while it is closed (`UI-2`).
 struct NotchPanelView: View {
-    /// How long opening and closing take; the controller hides the window after closing.
-    static let animationDuration = 0.35
-
     private static let collapsedCornerRadius: CGFloat = 10
     private static let expandedCornerRadius: CGFloat = 24
 
@@ -30,16 +27,20 @@ struct NotchPanelView: View {
             .frame(width: self.size.width, height: self.size.height)
             .opacity(self.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .animation(self.animation, value: self.presentation.isExpanded)
-            .animation(self.animation, value: self.presentation.expandedSize)
+            .animation(self.motion.animation, value: self.presentation.isExpanded)
+            .animation(self.motion.animation, value: self.presentation.expandedSize)
     }
 
     private var shape: UnevenRoundedRectangle {
         return UnevenRoundedRectangle(bottomLeadingRadius: self.cornerRadius, bottomTrailingRadius: self.cornerRadius, style: .continuous)
     }
 
+    private var motion: PanelMotion {
+        return PanelMotion(animates: self.model.animatesPanel, reduceMotion: self.reduceMotion)
+    }
+
     private var showsExpanded: Bool {
-        if self.reduceMotion == true {
+        if self.motion == .fade {
             return true
         }
 
@@ -63,7 +64,7 @@ struct NotchPanelView: View {
     }
 
     private var opacity: Double {
-        if self.reduceMotion == false {
+        if self.motion != .fade {
             return 1
         }
 
@@ -72,13 +73,5 @@ struct NotchPanelView: View {
         }
 
         return 0
-    }
-
-    private var animation: Animation {
-        if self.reduceMotion == true {
-            return .easeInOut(duration: Self.animationDuration)
-        }
-
-        return .spring(duration: Self.animationDuration, bounce: 0.15)
     }
 }

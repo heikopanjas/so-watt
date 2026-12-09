@@ -13,8 +13,9 @@ protocol SystemAPI {
     /// `sysctlbyname` for an integer value.
     func sysctlInteger(_ name: String) -> SystemCallResult<Int64>
 
-    /// `sysctl` `NET_RT_IFLIST2`: one message per interface and address, interface messages with 64-bit counters.
-    func interfaceList() -> SystemCallResult<[UInt8]>
+    /// `sysctl` `IFMIB_IFDATA` (`IFDATA_GENERAL`) for the interface at `index`: its name and 64-bit byte counters. The
+    /// routing-socket and `getifaddrs` counters wrap at 4 GiB for apps, which a 10 Gb/s link passes every few seconds.
+    func interfaceData(index: UInt16) -> SystemCallResult<InterfaceCounters>
 
     /// Every entry of `getifaddrs`.
     func interfaceAddresses() -> [InterfaceAddress]

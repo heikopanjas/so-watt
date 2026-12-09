@@ -85,16 +85,25 @@ final class SystemSampler {
     }
 
     private func interfaceReports(at now: ContinuousClock.Instant) -> [InterfaceReport] {
-        // A failed read is left out of the meter, so the next rate spans both seconds and stays right.
-        var rates: [String: ThroughputMeter.Rates] = [:]
-        if let counters = InterfaceCounterParser.counters(in: self.api.interfaceList()) {
-            var keyed: [String: ThroughputMeter.Counters] = [:]
-            for interface in self.interfaces {
-                if let current = Self.counters(of: interface, in: counters) {
-                    keyed[interface.bsdName] = ThroughputMeter.Counters(first: current.received, second: current.sent)
-                }
+        var keyed: [String: ThroughputMeter.Counters] = [:]
+        var hasFailed = false
+        for interface in self.interfaces {
+            let result = self.api.interfaceData(index: interface.index)
+            if result.status != 0 {
+                hasFailed = true
             }
 
+            // An index that now belongs to an interface of another name (reused within the refresh interval) is left out.
+            if result.status == 0 {
+                if result.value.name == interface.bsdName {
+                    keyed[interface.bsdName] = ThroughputMeter.Counters(first: result.value.received, second: result.value.sent)
+                }
+            }
+        }
+
+        // A failed read leaves the whole second out of the meter, so the next rate spans both seconds and stays right.
+        var rates: [String: ThroughputMeter.Rates] = [:]
+        if hasFailed == false {
             rates = self.networkMeter.rates(keyed, at: now)
         }
 
@@ -102,24 +111,6 @@ final class SystemSampler {
             let rate = rates[interface.bsdName]
             return InterfaceReport(id: interface.bsdName, name: interface.displayName, downloadBytesPerSecond: rate?.first, uploadBytesPerSecond: rate?.second)
         }
-    }
-
-    /// The interface's counters, unless its index now belongs to an interface of another name (reused within the refresh
-    /// interval).
-    private static func counters(of interface: SelectedInterface, in counters: [UInt16: InterfaceCounters]) -> InterfaceCounters? {
-        guard let current = counters[interface.index] else {
-            return nil
-        }
-
-        guard let name = current.name else {
-            return current
-        }
-
-        guard name == interface.bsdName else {
-            return nil
-        }
-
-        return current
     }
 
     private func diskReports(at now: ContinuousClock.Instant) -> [DiskReport] {

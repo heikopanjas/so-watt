@@ -34,6 +34,17 @@ struct SamplingEngineTests {
         #expect(report.ane == nil)
     }
 
+    /// With every processor row hidden, the system sensors still report.
+    @Test func reportsTheSystemWithoutProcessors() async throws {
+        let environment = WattKitEnvironment.fake()
+        var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: []).makeAsyncIterator()
+        let report = try #require(try await reports.next())
+
+        #expect(report.processors.isEmpty)
+        #expect(report.memory?.pressure == .normal)
+        #expect(report.interfaces.map(\.id) == ["en0"])
+    }
+
     @Test func keepsSamplingAcrossReports() async throws {
         let environment = WattKitEnvironment.fake()
         var reports = SamplingEngine(environment: environment, book: CalibrationBook(environment: environment), processors: Processor.allCases).makeAsyncIterator()

@@ -336,6 +336,36 @@ Same patterns as the IOReport code: system calls behind internal protocols whose
 
 **Commit:** `feat: add temperatures and optional ANE row`
 
+## Phase 12.3 — Disk space graph, thinner lines
+
+- [x] The disk's space cell is a 0–100 % graph over 60 s like the others; `SpaceBar` is gone
+- [x] Graph lines 1.25 pt instead of 2 pt, dots for lone values 3.5 pt instead of 5 pt; app 0.11.0
+
+**Commit:** `feat(app): graph disk space, thinner lines`
+
+## Phase 12.4 — Network counters beyond 4 GiB
+
+- [x] Found by the owner: a 10 Gb/s Thunderbolt Ethernet copy left gaps in the network graph. The `NET_RT_IFLIST2` counters apps get wrap at 4 GiB (`netstat` showed 48 475 891 835 bytes received, the app the same value modulo 2³²) and come in 1 KiB steps; each wrap read as a reset, so the second was unavailable
+- [x] Counters now come from `sysctl` `IFMIB_IFDATA` per shown interface: exact 64-bit values, the interface name for the reused-index check; `InterfaceCounterParser` and its synthetic buffers are gone; the hardware test compares exactly with `netstat`; WattKit 0.8.0, app 0.11.1
+
+**Commit:** `fix: read network counters as 64-bit values`
+
+## Phase 12.5 — Every row can be switched off
+
+- [x] Settings has a toggle per row: CPU, GPU, Neural Engine (ANE) and Memory under Rows, each connected interface under Network, each disk under Disks (`UI-15d`); a footer after a toggle is laid out beside it in a grouped form, so the note is the section's last row; `RowVisibility` stores the hidden rows and carries over the 0.11 ANE switch
+- [x] Hidden processors are not sampled; with none left, `SamplingEngine` waits one report interval and reports the system sensors only (WattKit 0.9.0)
+- [x] The settings window has a toolbar with three tabs: General (general settings and the hotkey), Rows, Peak Power; one view per tab
+- [x] The panel's height follows the shown rows; with none, one row points to Settings; calibration keeps at least three rows; app 0.12.0
+
+**Commit:** `feat: switch off any panel row`
+
+## Phase 12.6 — Click to open, optional animation
+
+- [x] A click in a notch opens the panel at once (`UI-4a`); `PanelTriggers.clicked(on:)` replaces `clickedOutside()` and still closes the open panel on any other click
+- [x] Animate opening and closing, under Panel in the General tab (`UI-15e`), on by default; `PanelMotion` chooses grow, fade (Reduce Motion) or none; with none the window appears full size and goes at once; app 0.13.0
+
+**Commit:** `feat(app): open on click, optional animation`
+
 ## Phase 13 — Verification and release
 
 - [ ] WattKit gate at 100 %, hardware tests, app tests, lint, full code review by an independent agent

@@ -7,7 +7,8 @@ import SwiftUI
 /// memory, so the open panel used 300–450 MB; the six path graphs together take a few MB (NF-7).
 struct MetricGraph: View {
     private static let cornerRadius: CGFloat = 4
-    private static let lineStyle = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
+    /// Thin lines, so a busy 60 s graph stays readable; a lone value's dot is a little wider than the line.
+    private static let lineStyle = StrokeStyle(lineWidth: 1.25, lineCap: .round, lineJoin: .round)
 
     let points: [ChartPoint]
     let timeRange: ClosedRange<Date>

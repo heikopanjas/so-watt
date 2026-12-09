@@ -140,10 +140,18 @@ struct PanelTriggers {
         return self.close()
     }
 
-    /// A click outside the panel closes it, unless it is pinned (`UI-11`, `UI-16a`).
-    mutating func clickedOutside() -> Action? {
+    /// A click anywhere but in the open panel; `notch` is the notch under the pointer. A click in a notch opens the panel
+    /// there at once, also right after it closed (`UI-4a`); a click outside the open panel closes it, unless it is
+    /// pinned (`UI-11`, `UI-16a`).
+    mutating func clicked(on notch: Notch?) -> Action? {
         guard case .open = self.state else {
-            return nil
+            guard let notch else {
+                return nil
+            }
+
+            // The pointer is in the notch, which is part of the panel.
+            self.state = .open(notch, pointerEntered: true, leftAt: nil)
+            return .open(notch)
         }
 
         guard self.isPinned == false else {

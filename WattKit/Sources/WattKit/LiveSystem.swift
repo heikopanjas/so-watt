@@ -39,15 +39,13 @@ struct LiveSystem: SystemAPI {
         return SystemCallResult(status: status, value: value)
     }
 
-    func interfaceList() -> SystemCallResult<[UInt8]> {
-        var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
-        var length = 0
-        sysctl(&mib, UInt32(mib.count), nil, &length, nil, 0)
-        // Room for interfaces that come up between the two calls, such as a VPN tunnel.
-        length += length / 4
-        var buffer = [UInt8](repeating: 0, count: length)
-        let status = sysctl(&mib, UInt32(mib.count), &buffer, &length, nil, 0)
-        return SystemCallResult(status: status, value: Array(buffer.prefix(length)))
+    func interfaceData(index: UInt16) -> SystemCallResult<InterfaceCounters> {
+        var mib: [Int32] = [CTL_NET, PF_LINK, NETLINK_GENERIC, IFMIB_IFDATA, Int32(index), IFDATA_GENERAL]
+        var data = ifmibdata()
+        var size = MemoryLayout<ifmibdata>.size
+        let status = sysctl(&mib, UInt32(mib.count), &data, &size, nil, 0)
+        let counters = InterfaceCounters(name: Self.string(data.ifmd_name), received: data.ifmd_data.ifi_ibytes, sent: data.ifmd_data.ifi_obytes)
+        return SystemCallResult(status: status, value: counters)
     }
 
     func interfaceAddresses() -> [InterfaceAddress] {

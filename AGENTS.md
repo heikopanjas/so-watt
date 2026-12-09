@@ -14,13 +14,13 @@ Run `/init-session` at the beginning of each new session, OR read this entire fi
 
 ## Mission Statement
 
-So, watt? is a native macOS app that replaces iStat Menus. It shows load and power draw for the CPU, GPU and Apple Neural Engine (ANE) in a panel that grows out of the MacBook notch. The app stays invisible until the user summons it with a global hotkey or by resting the pointer in the notch for more than 1 second. The full specification is in `Docs/SPECIFICATION.md`; implement from it and keep it current. Work follows `Docs/IMPLEMENTATION_PLAN.md`: do the phases in order and check off each item in the same change that completes it.
+So, watt? is a native macOS app that replaces iStat Menus. It shows load and power draw for the CPU, GPU and Apple Neural Engine (ANE) in a panel that grows out of the MacBook notch. The app stays invisible until the user summons it with a global hotkey, by clicking the notch, or by resting the pointer in the notch for more than 1 second. The full specification is in `Docs/SPECIFICATION.md`; implement from it and keep it current. Work follows `Docs/IMPLEMENTATION_PLAN.md`: do the phases in order and check off each item in the same change that completes it.
 
 Key features:
 
 - No window, Dock icon or menu bar item while idle; nothing is drawn until the panel opens
 - The panel grows downward out of the notch and keeps its black shape and rounded lower corners
-- One row per compute unit (CPU, GPU, ANE): load in % and power draw in W, plus temperature for CPU and GPU; the ANE row can be switched off in Settings
+- One row per compute unit (CPU, GPU, ANE): load in % and power draw in W, plus temperature for CPU and GPU; every row (processors, memory, each interface and disk) can be switched off in Settings
 - All counters come from IOReport, so the app needs no root and no privileged helper
 - Sampling code is taken from the sysq CLI (https://github.com/heikopanjas/sysq, local checkout in `../sysq`) into the `WattKit` framework
 
@@ -127,7 +127,7 @@ When initializing a session or analyzing the workspace, refer to instruction fil
   - `CalibrationBook` (actor) is the single owner of this chip's calibration: the engine raises peaks through it, the `CalibrationCoordinator` (actor) stores new measurements through it
   - `History` is the 60-report ring buffer the app keeps
   - Mounts come from `getfsstat(MNT_NOWAIT)` and only local disk volumes are asked for their space: anything that asks a volume can block on an unreachable network share and stall all sampling
-  - System sensors (memory, network, disks): `SystemSampler`, owned by the engine's iterator, reads them once per report through `SystemAPI` (`LiveSystem` returns raw results, `FakeSystem` in tests). Decisions live in `MemoryUsage`, `InterfaceCounterParser`, `InterfaceSelection`, `DiskLocator`, `DiskSelection` and `ThroughputMeter`. Every I/O Registry handle obtained must be released; `FakeSystem.retained` checks it. Avoid `internal` as a property or parameter name: it is a keyword
+  - System sensors (memory, network, disks): `SystemSampler`, owned by the engine's iterator, reads them once per report through `SystemAPI` (`LiveSystem` returns raw results, `FakeSystem` in tests). Interface counters come from the interface MIB (`IFMIB_IFDATA`): the routing-message and `getifaddrs` counters wrap at 4 GiB for apps. Decisions live in `MemoryUsage`, `TemperatureSampler`, `InterfaceSelection`, `DiskLocator`, `DiskSelection` and `ThroughputMeter`. Every I/O Registry handle obtained must be released; `FakeSystem.retained` checks it. Avoid `internal` as a property or parameter name: it is a keyword
   - Sampling cost: each sampler declares the channels it uses with `reads(group:subgroup:name:)`, and only those are subscribed. A new channel in `reading` must also be accepted by `reads`. No `Regex` in code that runs per sample: it cannot be a stored static under Swift 6 and gets compiled again on every use. Check the idle cost of a Release build after sampling changes (about 5.3 % of one core on M3 Max, 4.0 % with the ANE row off). SMC reads cost about 0.2 ms each: never read all temperature keys every second (`TMP-2`)
   - Public API: only what the app uses (data model, engine, history, book, coordinator, `WattKitEnvironment.live`, `wattKitVersion`). Everything else stays internal; tests use `@testable import WattKit`
 - **Unavailable is not zero.** A missing counter produces an unavailable value. The UI must handle it without crashing and without drawing a false zero.

@@ -50,7 +50,7 @@ final class PanelController {
             controller.pointerMoved()
         }
         self.addGlobalMonitor(for: clickEvents) { controller, _ in
-            controller.perform(controller.triggers.clickedOutside())
+            controller.clicked()
         }
         self.addLocalMonitor(for: pointerEvents) { controller, _ in
             controller.pointerMoved()
@@ -62,7 +62,7 @@ final class PanelController {
         // A click in another window of this app, such as Settings, is outside the panel too (`UI-11`).
         self.addLocalMonitor(for: clickEvents) { controller, event in
             if event.window !== controller.panel {
-                controller.perform(controller.triggers.clickedOutside())
+                controller.clicked()
             }
 
             return false
@@ -128,6 +128,13 @@ final class PanelController {
         self.scheduleTick()
     }
 
+    /// A click outside the panel window: opens the panel when it hit a notch, closes it otherwise (`UI-4a`, `UI-11`).
+    private func clicked() -> Void {
+        let location = NSEvent.mouseLocation
+        let notch = self.notchLocator.notches.first { PanelGeometry.contains($0.rect, location) }
+        self.perform(self.triggers.clicked(on: notch))
+    }
+
     private func hotkeyPressed() -> Void {
         let location = NSEvent.mouseLocation
         let notches = self.notchLocator.notches
@@ -166,14 +173,25 @@ final class PanelController {
         self.scheduleTick()
     }
 
+    /// The panel's motion, from the setting and Reduce Motion (`UI-15e`).
+    private var motion: PanelMotion {
+        return PanelMotion(animates: self.model.animatesPanel, reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
     private func show(on notch: Notch) -> Void {
         self.presentation.isExpanded = false
         self.presentation.notchSize = notch.rect.size
-        self.presentation.expandedSize = PanelLayout.size(notchHeight: notch.rect.height, processors: self.model.shownProcessors.count, rows: self.model.rows)
+        self.presentation.expandedSize = self.expandedSize(below: notch)
         self.panel.setFrame(PanelGeometry.frame(for: notch, size: self.presentation.expandedSize), display: true)
         self.trackRows()
         self.panel.orderFrontRegardless()
         self.panel.makeKey()
+        // Nothing to grow: show the full panel in the first frame.
+        guard self.motion != .none else {
+            self.presentation.isExpanded = true
+            return
+        }
+
         // Expand on the next turn of the run loop, so the view first renders at notch size and then grows from it. A close in
         // between wins, so a hidden window never keeps its content alive.
         Task {
@@ -186,8 +204,13 @@ final class PanelController {
     private func hide() -> Void {
         self.presentation.isExpanded = false
         self.presentation.showsCalibration = false
+        guard self.motion != .none else {
+            self.panel.orderOut(nil)
+            return
+        }
+
         Task {
-            try? await Task.sleep(for: .seconds(NotchPanelView.animationDuration))
+            try? await Task.sleep(for: self.motion.closingTime)
             // Reopened while closing: keep the window.
             if self.triggers.openNotch == nil {
                 self.panel.orderOut(nil)
@@ -195,8 +218,14 @@ final class PanelController {
         }
     }
 
-    /// Resizes the open panel when an interface or disk comes or goes, or the ANE row is switched (`UI-7b`, `UI-15d`).
-    /// The model changes `rows` only then, so this does not run every second.
+    /// The open panel's size for the rows it shows, or for calibration (`UI-7b`, `UI-16`).
+    private func expandedSize(below notch: Notch) -> CGSize {
+        let showsCalibration = self.presentation.showsCalibration == true || self.model.calibrationStatus.isRunning == true
+        return PanelLayout.size(notchHeight: notch.rect.height, rows: self.model.shownRowCount, showsCalibration: showsCalibration)
+    }
+
+    /// Resizes the open panel when an interface or disk comes or goes, a row is switched in Settings, or calibration
+    /// starts or ends (`UI-7b`, `UI-15d`). The model changes `rows` only then, so this does not run every second.
     private func trackRows() -> Void {
         guard self.isTrackingRows == false else {
             return
@@ -204,8 +233,9 @@ final class PanelController {
 
         self.isTrackingRows = true
         withObservationTracking {
-            _ = self.model.rows
-            _ = self.model.showsANE
+            _ = self.model.shownRowCount
+            _ = self.model.calibrationStatus.isRunning
+            _ = self.presentation.showsCalibration
         } onChange: {
             Task { @MainActor [weak self] in
                 self?.rowsChanged()
@@ -220,18 +250,28 @@ final class PanelController {
             return
         }
 
-        let size = PanelLayout.size(notchHeight: notch.rect.height, processors: self.model.shownProcessors.count, rows: self.model.rows)
+        let size = self.expandedSize(below: notch)
+        self.trackRows()
+        // Calibration progress changes the status often without changing the size.
+        guard size != self.presentation.expandedSize else {
+            return
+        }
+
         let isShrinking = size.height < self.presentation.expandedSize.height
         self.presentation.expandedSize = size
-        self.trackRows()
         guard isShrinking == true else {
+            self.panel.setFrame(PanelGeometry.frame(for: notch, size: size), display: true)
+            return
+        }
+
+        guard self.motion != .none else {
             self.panel.setFrame(PanelGeometry.frame(for: notch, size: size), display: true)
             return
         }
 
         // Shrinking: the shape animates up first, then the window follows, so the rounded lower corners are never cut off.
         Task {
-            try? await Task.sleep(for: .seconds(NotchPanelView.animationDuration))
+            try? await Task.sleep(for: self.motion.closingTime)
             if self.triggers.openNotch == notch {
                 if self.presentation.expandedSize == size {
                     self.panel.setFrame(PanelGeometry.frame(for: notch, size: size), display: true)

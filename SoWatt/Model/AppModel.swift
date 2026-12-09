@@ -13,7 +13,7 @@ final class AppModel {
     /// Wait before sampling again after IOReport failed, so a lasting failure does not spin.
     private static let restartDelay: Duration = .seconds(1)
 
-    private static let showsANEKey = "showsANE"
+    private static let animatesPanelKey = "animatesPanel"
 
     private(set) var history = History()
     private(set) var calibrationStatus = CalibrationStatus()
@@ -29,24 +29,49 @@ final class AppModel {
     /// raised peaks and new calibrations show up within a second.
     private(set) var calibrations: [Processor: ProcessorCalibration] = [:]
 
-    /// Whether the panel shows the ANE row (`UI-15d`). Off also stops sampling the ANE, so it costs nothing; changing it
-    /// restarts sampling with the new set of processors.
-    var showsANE: Bool {
+    /// The rows switched off in Settings (`UI-15d`). A hidden processor is not sampled at all, so it costs nothing;
+    /// showing or hiding one restarts sampling with the new set of processors.
+    var visibility: RowVisibility {
         didSet {
-            guard self.showsANE != oldValue else {
+            guard self.visibility != oldValue else {
                 return
             }
 
-            self.defaults.set(self.showsANE, forKey: Self.showsANEKey)
-            self.startSampling()
+            self.visibility.save(to: self.defaults)
+            if self.visibility.shownProcessors != oldValue.shownProcessors {
+                self.startSampling()
+            }
+        }
+    }
+
+    /// Whether the panel grows and shrinks, or appears and disappears at once (`UI-15e`). On by default.
+    var animatesPanel: Bool {
+        didSet {
+            if self.animatesPanel != oldValue {
+                self.defaults.set(self.animatesPanel, forKey: Self.animatesPanelKey)
+            }
         }
     }
 
     /// The processor rows the panel shows, in display order.
     var shownProcessors: [Processor] {
-        return Processor.allCases.filter { processor in
-            return processor != .ane || self.showsANE == true
+        return self.visibility.shownProcessors
+    }
+
+    /// The interface and disk rows the panel shows.
+    var shownRows: PanelRows {
+        return self.visibility.shown(self.rows)
+    }
+
+    /// How many rows the panel shows, for its height.
+    var shownRowCount: Int {
+        let rows = self.shownRows
+        var count = self.shownProcessors.count + rows.interfaces.count + rows.disks.count
+        if self.visibility.showsMemory == true {
+            count += 1
         }
+
+        return count
     }
 
     private let environment: WattKitEnvironment
@@ -65,7 +90,8 @@ final class AppModel {
         self.defaults = defaults
         self.coordinator = CalibrationCoordinator(environment: environment, book: book)
         self.book = book
-        self.showsANE = defaults.object(forKey: Self.showsANEKey) as? Bool ?? true
+        self.visibility = RowVisibility(defaults: defaults)
+        self.animatesPanel = defaults.object(forKey: Self.animatesPanelKey) as? Bool ?? true
     }
 
     /// Starts sampling and follows calibration progress. Call once, at launch.
@@ -148,7 +174,7 @@ final class AppModel {
     }
 
     private func updatePowerScales(with report: Report) async -> Void {
-        // Every processor, sampled or not, so the settings window shows the ANE's calibration while its row is off.
+        // Every processor, sampled or not, so the settings window shows a processor's calibration while its row is off.
         for processor in Processor.allCases {
             let calibration = await self.book.calibration(of: processor)
             // Assigned only on change: every assignment notifies the views, even with an equal value.

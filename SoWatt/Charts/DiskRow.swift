@@ -1,8 +1,8 @@
 import SwiftUI
 import WattKit
 
-/// One physical disk: its main volume's used space, and the disk's reads and writes over 60 s, each on its own scale
-/// and captioned with its peak (`DSK-1`).
+/// One physical disk over 60 s: its main volume's used space on 0–100 %, and the disk's reads and writes, each on its own
+/// scale and captioned with its peak (`DSK-1`).
 struct DiskRow: View {
     let id: String
     let name: String
@@ -17,9 +17,20 @@ struct DiskRow: View {
         return HStack(alignment: .top, spacing: 14) {
             RowLabel(title: self.name, legend: [])
 
-            MetricCell(title: "Space", value: used, detail: free, chart: SpaceBar(usedPercent: latest?.usedPercent))
-                .accessibilityLabel(String(localized: "\(self.name) space used"))
-                .accessibilityValue([used, free].compactMap { $0 }.joined(separator: ", "))
+            MetricCell(
+                title: "Space",
+                value: used,
+                detail: free,
+                chart: MetricGraph(
+                    points: ChartData.points(of: .total, in: self.reports) { report in
+                        return report.disks.first { $0.id == id }?.usedPercent
+                    },
+                    timeRange: self.timeRange,
+                    maximum: 100
+                )
+            )
+            .accessibilityLabel(String(localized: "\(self.name) space used"))
+            .accessibilityValue([used, free].compactMap { $0 }.joined(separator: ", "))
 
             ThroughputCell(title: "Read", label: String(localized: "\(self.name) read"), reports: self.reports, timeRange: self.timeRange) { report in
                 return report.disks.first { $0.id == id }?.readBytesPerSecond

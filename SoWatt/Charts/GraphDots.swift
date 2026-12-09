@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Dots for the values that stand alone between gaps, which a line cannot show (`UI-9`).
 struct GraphDots: Shape {
-    static let diameter: CGFloat = 5
+    static let diameter: CGFloat = 3.5
 
     let points: [ChartPoint]
     let timeRange: ClosedRange<Date>

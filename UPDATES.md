@@ -4,6 +4,39 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (v0.13.0 app, click to open, optional animation)
+
+- a click in the notch opens the panel at once, without the hover delay, also right after it closed while the pointer rests in the notch
+- new setting animate opening and closing, under panel in the general tab, on by default; off, the panel appears at full size and goes at once, also when rows come or go
+- `PanelMotion` replaces the reduce-motion branches in `NotchPanelView`: grow, fade (reduce motion) or none
+- rationale: the owner wants a direct way to open the panel and a choice about the animation
+- version bump: app 0.12.0 to 0.13.0 (MINOR - features)
+
+### 2026-12-09 (v0.12.0 app, WattKit v0.9.0, every row can be switched off)
+
+- settings has one toggle per row: cpu, gpu, neural engine and memory under rows, each interface under network, each disk under disks, while connected; all on by default
+- a section footer that follows a toggle is laid out beside that toggle, outside the box, in a macos grouped form; the note is the section's last row instead
+- hidden interfaces are remembered by bsd name, hidden disks by volume name, since a disk's bsd name changes when it is plugged in again
+- a hidden processor is not sampled, as the ane before; with no processor left, the engine waits one report interval and reports memory, network and disks only
+- the panel's height follows the shown rows; with every row off, one row points to settings; calibration keeps at least three rows
+- the settings window has a toolbar with three tabs: general (launch at login, quit, versions, and the hotkey under panel) first, then rows and peak power; one long form had grown too tall with the row toggles
+- the 0.11 ane switch (`showsANE`) carries over into the new `hiddenRows` setting
+- rationale: the owner wants to choose every row, not only the ane
+- version bump: WattKit 0.8.0 to 0.9.0 (MINOR - sampling without processors); app 0.11.1 to 0.12.0 (MINOR - feature)
+
+### 2026-12-09 (v0.11.1 app, WattKit v0.8.0, network counters beyond 4 GiB)
+
+- fixed: a large copy over 10 Gb/s Thunderbolt Ethernet left gaps in the network graph; the `NET_RT_IFLIST2` counters apps get wrap at 4 GiB (and come in 1 KiB steps), which 10 Gb/s passes every few seconds, and each wrap read as a counter reset
+- counters now come from `sysctl` `IFMIB_IFDATA` per shown interface: the exact 64-bit values `netstat` shows, without root; the interface name in the answer keeps the reused-index check
+- `InterfaceCounterParser` removed; the hardware test now compares exactly with `netstat` (it passed before only because the counters were still below 4 GiB)
+- version bump: WattKit 0.7.0 to 0.8.0 (MINOR - the system API changed, no public API change); app 0.11.0 to 0.11.1 (PATCH - fix)
+
+### 2026-12-09 (v0.11.0 app, disk space graph and thinner lines)
+
+- the disk's space is a 0–100 % graph over 60 s like every other cell, instead of a bar; the caption still shows the used share and the free space
+- graph lines are 1.25 pt instead of 2 pt, dots for lone values 3.5 pt instead of 5 pt (owner request)
+- version bump: app 0.10.0 to 0.11.0 (MINOR - new graph); WattKit unchanged
+
 ### 2026-12-09 (v0.10.0 app, WattKit v0.7.0, temperatures, three columns, optional ANE)
 
 - rows have three graph columns and the panel is 900 pt wide; CPU and GPU show the hottest sensor's temperature, disks show read and write as separate graphs, other rows leave the third column empty so columns stay aligned

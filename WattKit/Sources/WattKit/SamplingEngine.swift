@@ -2,7 +2,8 @@ import Foundation
 
 /// Reports of the chosen processors and the system sensors, one per second (`WK-1`). Sampling runs while a consumer
 /// iterates, so the app iterates for as long as it runs (`WK-16`); cancelling the iterating task stops it. A processor
-/// left out is not subscribed at all, so it costs nothing (`UI-15d`).
+/// left out is not subscribed at all, so it costs nothing (`UI-15d`); without any processor the reports carry only the
+/// system sensors.
 public struct SamplingEngine: AsyncSequence, Sendable {
     public typealias Element = Report
 
@@ -41,17 +42,7 @@ public struct SamplingEngine: AsyncSequence, Sendable {
         /// Takes the next four samples and returns their report; never `nil`. Missing counters are unavailable values
         /// (`WK-6`). Throws when IOReport has none of the needed groups, when sampling fails, or when the task is cancelled.
         public mutating func next() async throws -> Report? {
-            var poller = try self.poller ?? self.makePoller()
-            var readings: [Processor: [ProcessorReading]] = [:]
-            for _ in 0 ..< Self.samplesPerReport {
-                let delta = try await poller.next()
-                for sampler in self.samplers {
-                    readings[sampler.processor, default: []].append(sampler.reading(from: delta.channels, over: delta.interval))
-                }
-            }
-
-            self.poller = poller
-            let measured = readings.mapValues(ProcessorReport.init(readings:))
+            let measured = try await self.measureProcessors()
             let system = self.system.sample(at: ContinuousClock.now)
             let date = Date()
             return Report(
@@ -62,6 +53,27 @@ public struct SamplingEngine: AsyncSequence, Sendable {
                 disks: system.disks,
                 temperatures: system.temperatures
             )
+        }
+
+        /// The chosen processors over one report interval. Without any, it only waits that long, since IOReport has
+        /// nothing to subscribe to, so the system sensors still report every second.
+        private mutating func measureProcessors() async throws -> [Processor: ProcessorReport] {
+            guard self.samplers.isEmpty == false else {
+                try await ContinuousClock().sleep(for: self.environment.sampleInterval * Self.samplesPerReport)
+                return [:]
+            }
+
+            var poller = try self.poller ?? self.makePoller()
+            var readings: [Processor: [ProcessorReading]] = [:]
+            for _ in 0 ..< Self.samplesPerReport {
+                let delta = try await poller.next()
+                for sampler in self.samplers {
+                    readings[sampler.processor, default: []].append(sampler.reading(from: delta.channels, over: delta.interval))
+                }
+            }
+
+            self.poller = poller
+            return readings.mapValues(ProcessorReport.init(readings:))
         }
 
         /// Subscribes on the first report rather than at creation, so a missing IOReport group surfaces as a thrown error.

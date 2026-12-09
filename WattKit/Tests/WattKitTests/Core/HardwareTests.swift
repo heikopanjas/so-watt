@@ -85,8 +85,8 @@ struct HardwareTests {
         #expect(builtIn.usedBytes != nil)
         #expect(builtIn.totalBytes != nil)
 
-        // Byte counters against `netstat -ibn` for every listed interface; traffic between the two reads is small. Apps get
-        // the counters in 1 KiB steps (netstat sees exact values), so ours may be up to 1 KiB lower.
+        // Byte counters against `netstat -ibn` for every listed interface, read after it; traffic between the two reads is
+        // small. Exact and 64-bit: the routing-message counters apps get wrap at 4 GiB and come in 1 KiB steps.
         let output = Pipe()
         let netstat = Process()
         netstat.executableURL = URL(filePath: "/usr/sbin/netstat")
@@ -95,13 +95,12 @@ struct HardwareTests {
         try netstat.run()
         netstat.waitUntilExit()
         let lines = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).split(separator: "\n")
-        let counters = try #require(InterfaceCounterParser.counters(in: LiveSystem().interfaceList()))
         let interfaces = InterfaceSelection.select(ports: LiveSystem().hardwarePorts(), addresses: LiveSystem().interfaceAddresses())
         for interface in interfaces {
             let fields = try #require(lines.first { $0.hasPrefix(interface.bsdName + " ") && $0.contains("<Link#") }).split(separator: " ")
             let received = try #require(UInt64(fields[fields.count - 5]))
-            let measured = try #require(counters[interface.index]).received
-            #expect(measured + 1024 > received)
+            let measured = LiveSystem().interfaceData(index: interface.index).value.received
+            #expect(measured >= received)
             #expect(measured < received + 50_000_000)
         }
     }

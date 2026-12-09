@@ -106,16 +106,17 @@ Out of scope:
 - **UI-3** A global hotkey opens the panel. The default is ⌃⌥⌘W (Control-Option-Command-W). The user can change it in the settings window (`UI-15`).
 - **UI-3a** With several displays, the hotkey opens the panel on the display under the pointer.
 - **UI-4** Resting the mouse pointer inside the notch area for more than 1 second opens the panel.
+- **UI-4a** A click in the notch area opens the panel at once, without the 1 second delay; also right after the panel closed while the pointer is still in the notch. The panel then counts as entered, so leaving it closes it (`UI-11`).
 - **UI-5** A pointer that passes through the notch in under 1 second, for example on its way to the menu bar, must not open the panel.
 
 ### 5.3 Appearance
 
-- **UI-6** The panel grows downward out of the notch. It keeps the notch's black shape and rounded lower corners, so it reads as the notch expanding, not as a window appearing.
+- **UI-6** The panel grows downward out of the notch. It keeps the notch's black shape and rounded lower corners, so it reads as the notch expanding, not as a window appearing. With Reduce Motion it fades in at full size; with animation switched off (`UI-15e`) it appears and disappears at once.
 - **UI-6a** Displays without a notch (older Macs, external displays) get a virtual notch: an area at the top centre of the screen, 200 pt wide and as tall as that display's menu bar. Hovering there (`UI-4`) and the hotkey both work, and the panel grows from that area the same way.
 
 ### 5.4 Content
 
-- **UI-7** The panel shows one row per compute unit, the ANE only while its row is on (`UI-15d`):
+- **UI-7** The panel shows one row per compute unit, each only while its row is on (`UI-15d`):
 
 | Unit | Column 1 | Column 2 | Column 3 |
 | --- | --- | --- | --- |
@@ -129,13 +130,14 @@ Out of scope:
 | --- | --- | --- | --- |
 | Memory | Used (%) | Pressure (%, with the level) | — |
 | One per active interface | Download (B/s) | Upload (B/s) | — |
-| One per disk | Space used (bar) | Read (B/s) | Write (B/s) |
+| One per disk | Space used (%) | Read (B/s) | Write (B/s) |
 
-  A row without a third graph leaves that column empty, so the columns stay aligned.
+  A row without a third graph leaves that column empty, so the columns stay aligned. Every row can be switched off in Settings (`UI-15d`); with all of them off, one row says so and points to Settings.
 
-- **UI-7b** Every row has a label column and three equal graph columns. The panel is 900 pt wide and as tall as its rows; it grows and shrinks while open when an interface or disk comes or goes, or the ANE row is switched.
+- **UI-7b** Every row has a label column and three equal graph columns. The panel is 900 pt wide and as tall as its rows; it grows and shrinks while open when an interface or disk comes or goes, or a row is switched in Settings. While it shows calibration (`UI-16`) it is at least three rows tall.
 - **UI-7a** Each graph shows the last 60 seconds: 60 values, one per second. Because sampling runs continuously (`WK-16`), the graphs are full as soon as the panel opens.
 - **UI-8** Power graphs use a fixed 0–100 % scale relative to the chip's calibrated peak (`WK-4`), labelled in watts. Until a processor is calibrated, its power graph shows watts on a scale that grows with the highest value seen.
+- **UI-8a** Graph lines are 1.25 pt wide; a lone value between gaps is a 3.5 pt dot.
 - **UI-9** A missing value must not crash the app and must not be drawn as 0. The graph shows the gap as unavailable.
 - **UI-10** The CPU has one graph pair, like GPU and ANE. Both CPU graphs draw three lines: the CPU total, the E cluster and the P cluster (`WK-2`). In the CPU power graph all three lines share the scale of the CPU total's calibrated peak, so E and P read as parts of the total.
 
@@ -145,7 +147,7 @@ Out of scope:
 - **MEM-2** Memory pressure as a graph over 60 s on 0–100 %, the caption showing the current percentage and the level (normal, warning, critical) as an SF Symbol plus a text label. The percentage is 100 minus `kern.memorystatus_level`, the "System-wide memory free percentage" of the `memory_pressure` tool. Status colours appear only on the symbol, together with the label, never alone.
 - **NET-1** One row per active interface, named as in System Settings ("Wi-Fi", "Thunderbolt Ethernet"): a download and an upload graph over 60 s, each captioned with the current rate and the peak, the highest rate in the visible 60 s ("4 kB/s peak 14 kB/s"). The graph's scale is that peak rounded up to 1, 2 or 5 × 10ⁿ, at least 1 kB/s, so the line does not jump with every small change; the scale itself is not shown.
 - **NET-2** An interface is active when it is up and running, has an address that is not link-local, and is a hardware port in SystemConfiguration. Loopback, bridges, tunnels (`utun`), AWDL (`awdl`, `llw`) and access-point interfaces (`ap`) are never shown. At most 4 interfaces, built-in Wi-Fi and Ethernet first.
-- **DSK-1** One row per disk, at most 4, built-in first: a bar with the space used by its main volume (used %, free space), a read graph and a write graph over 60 s, each captioned and scaled like `NET-1`.
+- **DSK-1** One row per disk, at most 4, built-in first: a graph of the space used by its main volume on 0–100 %, captioned with the used share and the free space, and a read graph and a write graph, each captioned and scaled like `NET-1`; all over 60 s. The space is read every 5 s (`WK-17`), so its line steps at most every 5 s.
 - **TMP-1** The CPU and GPU rows show the temperature of the hottest sensor of that processor as a graph over 60 s on 0–110 °C (Apple silicon throttles at about 105 °C), captioned with the current value in the unit the user's region prefers. The sensors are the System Management Controller's floating-point keys whose names start with `Tp` or `Te` (CPU cores) and `Tg` (GPU), as Apple silicon names them; a reading outside 1–150 °C is not a temperature. Checked on M3 Max under `sysq load`: `Tp`/`Te` rose most under CPU load, `Tg` most under GPU load. The ANE has no sensors of its own.
 - **TMP-2** An SMC read takes about 0.2 ms and a chip has over 100 CPU and GPU sensors (138 on M3 Max), so they are not all read every second: every 30 s all are read and the 4 hottest of each processor kept; in between only those 8 are read. Listing the keys once at launch takes about 0.5 s. Together this costs about 0.2 % of one core. Without the SMC or its sensors there is no temperature, and the cell shows "–".
 - **DSK-2** Only physical disks count: network volumes, disk images (Physical Interconnect "Virtual Interface") and hidden or non-browsable volumes are never shown. The built-in disk's main volume is `/` ("Macintosh HD"); for another disk it is its largest browsable volume. Rows appear and disappear as disks are mounted and unmounted.
@@ -163,17 +165,18 @@ Out of scope:
 
 - **UI-13** A small settings (gear) button inside the panel opens a settings window. This is the only way to reach settings; the app still has no Dock icon and no menu bar item (`UI-1`).
 - **UI-14** The settings window is the only window besides the panel. It is shown only while the user has it open.
-- **UI-15** Settings in version 1:
+- **UI-15** Settings in version 1, in a toolbar with three tabs: **General** (launch at login, quitting, the versions, and the hotkey and animation under **Panel**), **Rows** (`UI-15d`) and **Peak Power** (`UI-15a`):
   - the global hotkey (`UI-3`)
   - a **Calibrate again** button (`UI-15a`)
   - a **Quit So, watt?** button (`UI-15b`)
   - a **Launch at login** toggle (`UI-15c`)
-  - a **Show the Neural Engine (ANE)** toggle (`UI-15d`)
+  - one toggle per panel row, in the sections **Rows**, **Network** and **Disks** (`UI-15d`)
 - **UI-15a** **Calibrate again** runs the full calibration (`WK-3`) for CPU, GPU and ANE, about 30 s in total. The settings window shows its progress, and the button is disabled while calibration runs. Each processor's entry is replaced when its calibration succeeds and left unchanged when it fails, as with `sysq calibrate`. This is also how the user retries after a failed calibration (`WK-14`).
 - **UI-15b** **Quit So, watt?** quits the app. It is the only way to quit, since the app has no Dock icon and no menu bar item. ⌘Q also works while the settings window has focus.
+- **UI-15e** **Animate opening and closing**, under Panel in the General tab, switches the panel's growing and shrinking (`UI-6`) on or off, also when rows come or go while it is open. On by default.
 - **UI-15c** **Launch at login** registers the app as a login item with `SMAppService` (no helper). Off by default. The toggle shows the real status, including when the user removes the login item in System Settings.
 
-- **UI-15d** **Show the Neural Engine (ANE)** shows or hides the ANE row. On by default. While it is off, the ANE is not sampled at all, which lowers the app's own CPU use (on M3 Max from about 5.3 % to 4.0 % of one core). Calibration still covers the ANE, and the settings window still shows its calibrated peak.
+- **UI-15d** Settings has one toggle per panel row: CPU, GPU, Neural Engine (ANE) and Memory under **Rows**, each interface under **Network** and each disk under **Disks**, while it is connected. All on by default; a newly seen interface or disk is shown. Interfaces are remembered by BSD name, disks by volume name, since a disk's BSD name changes when it is plugged in again. A switched-off CPU, GPU or ANE is not sampled at all, which lowers the app's own CPU use (on M3 Max from about 5.3 % to 4.0 % of one core for the ANE); with all three off, the system sensors still report every second. Memory, interfaces and disks are still read while hidden, so Settings can list them. Calibration still covers every processor, and the settings window still shows each calibrated peak. The ANE toggle of 0.11 carries over.
 
 ### 5.7 First launch
 
@@ -235,7 +238,7 @@ Out of scope:
 | GPU | Utilization | W and % of calibrated peak | `GPU Stats` / `GPU Performance States` / `GPUPH`; `Energy Model` / `GPU Energy` |
 | ANE | Utilization, channels combined by strategy | W and % of calibrated peak | `PMP`, `PMP0`, `PMP1` (residency); `Energy Model` |
 
-- **DS-2** The system sensors use public system interfaces, also without root: memory from `host_statistics64` (`HOST_VM_INFO64`), `hw.memsize`, `kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`; network from `sysctl` `NET_RT_IFLIST2` (64-bit byte counters, which apps get in 1 KiB steps, enough for rates in kB/s), `getifaddrs` and SystemConfiguration; disks from `FileManager` volume resource values, `statfs` and the I/O Registry (`IOBlockStorageDriver` "Statistics"); temperatures from the System Management Controller (`AppleSMC` user client, `SMCKeyData` with selector 2; not a public interface, but it needs no root either, `TMP-1`).
+- **DS-2** The system sensors use public system interfaces, also without root: memory from `host_statistics64` (`HOST_VM_INFO64`), `hw.memsize`, `kern.memorystatus_vm_pressure_level` and `kern.memorystatus_level`; network byte counters from `sysctl` `IFMIB_IFDATA` (`IFDATA_GENERAL`), one call per shown interface, which gives apps the exact 64-bit counters (the `NET_RT_IFLIST2` and `getifaddrs` counters wrap at 4 GiB for apps, every few seconds at 10 Gb/s), interface state and addresses from `getifaddrs`, names from SystemConfiguration; disks from `FileManager` volume resource values, `statfs` and the I/O Registry (`IOBlockStorageDriver` "Statistics"); temperatures from the System Management Controller (`AppleSMC` user client, `SMCKeyData` with selector 2; not a public interface, but it needs no root either, `TMP-1`).
 
 Groups that are missing on a Mac are skipped when subscribing; the affected values are unavailable (`WK-6`). Background on the counters is in sysq's `Docs/` (`CPU Load Counters.md`, `GPU Load Counters.md`, `What High ANE Load Looks Like.md`).
 
@@ -316,6 +319,11 @@ The owner answered the brief's open questions as follows. The requirements above
 | — | Memory pressure as a level only? (2026-12-09) | No: as a percentage graph like used memory, with the level as symbol and label in the caption | MEM-2, DS-2 |
 | — | Throughput caption: the scale or the peak? (2026-12-09) | The peak: the rounded scale ("of 20 kB/s") read like a capacity of the link | NET-1, DSK-1 |
 | — | Third column, optional ANE? (2026-12-09) | Yes: CPU and GPU temperature (hottest sensor), disk read and write as separate graphs, other rows leave the third column empty; 900 pt wide; an ANE toggle, on by default, that also stops sampling the ANE | UI-7, UI-7b, UI-15d, TMP-1–2, DSK-1 |
+| — | Disk space as a bar or a graph? Line width? (2026-12-09) | A graph over 60 s like the others; lines 1.25 pt instead of 2 pt | DSK-1, UI-8a |
+| — | Network counters wrapped at 4 GiB (2026-12-09) | Read them from the interface MIB (`IFMIB_IFDATA`), exact and 64-bit; found when a 10 Gb/s Thunderbolt Ethernet copy left gaps | DS-2, WK-17 |
+| — | Which rows can be switched off? (2026-12-09) | Every row, like the ANE: processors, memory, each interface and each disk; hidden processors are not sampled | UI-7, UI-7b, UI-15d |
+| — | Settings in one long form or in tabs? (2026-12-09) | Tabs in a toolbar: General (with the hotkey) first, then Rows and Peak Power | UI-15 |
+| — | Open by clicking the notch? Optional animation? (2026-12-09) | Yes: a click in the notch opens at once; a toggle switches the panel animation off, on by default | UI-4a, UI-6, UI-15e |
 
 Questions D-1 to D-5 and T-1 to T-9 came up while writing `Docs/IMPLEMENTATION_PLAN.md`; the plan's Phase 0 has the full list.
 

@@ -15,7 +15,8 @@ final class FakeSystem: SystemAPI {
 
     var pages = SystemCallResult(status: 0, value: VirtualMemoryPages(anonymous: 0, purgeable: 0, wired: 0, compressed: 0))
     var sysctls: [String: SystemCallResult<Int64>] = [:]
-    var interfaceBuffer = SystemCallResult(status: 0, value: [UInt8]())
+    /// Name and counters per interface index; an index without an entry fails.
+    var interfaceData: [UInt16: SystemCallResult<InterfaceCounters>] = [:]
     var addresses: [InterfaceAddress] = []
     var ports: [HardwarePort] = []
     var fileSystems: [MountedFileSystem] = []
@@ -62,7 +63,7 @@ final class FakeSystem: SystemAPI {
         ]
         system.ports = [HardwarePort(bsdName: "en0", displayName: "Wi-Fi", type: "IEEE80211")]
         system.addresses = [Self.link(name: "en0", index: 14), Self.ipv4(name: "en0", 192, 168, 1, 20)]
-        system.interfaceBuffer = SystemCallResult(status: 0, value: Self.interfaceMessage(index: 14, received: 1000, sent: 500, name: "en0"))
+        system.setCounters(index: 14, name: "en0", received: 1000, sent: 500)
         system.addDisk(id: "disk0", volume: "/", name: "Macintosh HD", total: 1000, available: 400, isInternal: true)
         system.smcKeys = [FakeSMCKey(name: "Tp01", value: 55), FakeSMCKey(name: "Te01", value: 48), FakeSMCKey(name: "Tg01", value: 42)]
         return system
@@ -86,30 +87,8 @@ final class FakeSystem: SystemAPI {
         return InterfaceAddress(name: name, flags: UInt32(IFF_UP | IFF_RUNNING), address: address)
     }
 
-    /// An `RTM_IFINFO2` message with the real `if_msghdr2` layout, followed by a `sockaddr_dl` carrying `name` when given.
-    static func interfaceMessage(index: UInt16, received: UInt64, sent: UInt64, name: String? = nil) -> [UInt8] {
-        var link: [UInt8] = []
-        if let name {
-            let bytes = Array(name.utf8)
-            link = [UInt8(8 + bytes.count), UInt8(AF_LINK), UInt8(index & 0xFF), UInt8(index >> 8), 6, UInt8(bytes.count), 0, 0] + bytes
-        }
-
-        var header = if_msghdr2()
-        header.ifm_msglen = UInt16(MemoryLayout<if_msghdr2>.size + link.count)
-        header.ifm_type = UInt8(RTM_IFINFO2)
-        header.ifm_index = index
-        header.ifm_data.ifi_ibytes = received
-        header.ifm_data.ifi_obytes = sent
-        return withUnsafeBytes(of: header) { Array($0) } + link
-    }
-
-    /// A short non-interface message, as address messages in the buffer are. A `length` of 0 still writes the header.
-    static func otherMessage(length: UInt16 = 20) -> [UInt8] {
-        var bytes = [UInt8](repeating: 0, count: max(Int(length), 4))
-        bytes[0] = UInt8(length & 0xFF)
-        bytes[1] = UInt8(length >> 8)
-        bytes[3] = UInt8(RTM_NEWADDR)
-        return bytes
+    func setCounters(index: UInt16, name: String, received: UInt64, sent: UInt64) -> Void {
+        self.interfaceData[index] = SystemCallResult(status: 0, value: InterfaceCounters(name: name, received: received, sent: sent))
     }
 
     /// Adds a mounted volume on a physical disk: volume media → whole disk media → driver → device.
@@ -151,8 +130,8 @@ final class FakeSystem: SystemAPI {
         return self.sysctls[name] ?? SystemCallResult(status: -1, value: 0)
     }
 
-    func interfaceList() -> SystemCallResult<[UInt8]> {
-        return self.interfaceBuffer
+    func interfaceData(index: UInt16) -> SystemCallResult<InterfaceCounters> {
+        return self.interfaceData[index] ?? SystemCallResult(status: -1, value: InterfaceCounters(name: "", received: 0, sent: 0))
     }
 
     func interfaceAddresses() -> [InterfaceAddress] {
