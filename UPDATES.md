@@ -4,6 +4,12 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-09 (open question OQ-10, cpu temperature lag)
+
+- recorded `OQ-10` in the specification, section 12.2, and as a phase 13 item: the cpu temperature reads only its 4 hottest keys between 30 s rescans, so while load builds up or after the p-cores wake it lags up to 30 s and then jumps (+8.5 °C measured on m3 max)
+- options noted: shorter cpu rescans, keys from every cluster, or a rescan when the cpu load rises
+- rationale: found while fixing the gpu temperature; the owner wants it tracked and decided later
+
 ### 2026-12-09 (WattKit v0.9.1, steady temperatures)
 
 - fixed: the gpu temperature stepped by 1.5–2.1 °C at every 30 s rescan; on m3 max the hottest `Tg` keys were copies of another key plus 4.9–7.5 °C, and which copy ranked first changed with the load, so the value also sat 5–7.5 °C above every real sensor

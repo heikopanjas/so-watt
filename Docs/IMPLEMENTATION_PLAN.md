@@ -384,6 +384,7 @@ Same patterns as the IOReport code: system calls behind internal protocols whose
 - [ ] New README screenshot (panel window only)
 - [ ] Owner's hands-on checks: the Phase 9 list plus the new rows
 - [ ] App and WattKit version 1.0.0
+- [ ] Decide and resolve `OQ-10`: the CPU temperature lags up to 30 s and then jumps while load builds up or after the P-cores wake (found in Phase 12.7)
 
 **Done when:** every item in this plan is checked.
 **Commit:** `chore: release 1.0.0`

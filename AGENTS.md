@@ -151,7 +151,7 @@ When initializing a session or analyzing the workspace, refer to instruction fil
 
 #### Open Decisions
 
-Open questions live in `Docs/SPECIFICATION.md`, section 12.2; there are none at the moment. If a new one comes up, ask before implementing the affected part, leave a clear extension point, and never pick an answer silently. Decided questions (OQ-1 to OQ-9) are recorded in section 12.1. Record each new answer in the specification and in `UPDATES.md`.
+Open questions live in `Docs/SPECIFICATION.md`, section 12.2; `OQ-10` (CPU temperature lag between rescans) is open. If a new one comes up, ask before implementing the affected part, leave a clear extension point, and never pick an answer silently. Decided questions (OQ-1 to OQ-9) are recorded in section 12.1. Record each new answer in the specification and in `UPDATES.md`.
 
 ### Security & Safety
 

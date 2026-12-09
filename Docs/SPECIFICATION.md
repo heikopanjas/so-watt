@@ -331,6 +331,10 @@ Questions D-1 to D-5 and T-1 to T-9 came up while writing `Docs/IMPLEMENTATION_P
 
 ### 12.2 Open
 
-No open questions. If one comes up, ask the owner before implementing the parts it affects, leave a clear extension point, and never pick an answer silently. Add it here as a table with the columns ID, Question, Affects.
+If a question comes up, ask the owner before implementing the parts it affects, leave a clear extension point, and never pick an answer silently. Add it here as a table with the columns ID, Question, Affects.
+
+| ID | Question | Affects |
+| --- | --- | --- |
+| OQ-10 | The CPU temperature reads only its 4 hottest keys between 30 s rescans (`TMP-2`). While CPU load builds up, or after a parked P-cluster wakes, the hottest sensors are not among them, so the value lags for up to 30 s and then jumps (+8.5 °C measured on M3 Max). Fix it, and how: shorter CPU rescans (more SMC reads), keeping keys from every cluster, or rescanning when the CPU load rises? | TMP-2, WK-16 |
 
 When the owner answers a question, update the affected requirements, move the question to 12.1 and log the decision in `UPDATES.md`.
